@@ -15,7 +15,7 @@ const allyConfig = defineConfig({
   spotify: services.spotify({
     clientId: env.get('SPOTIFY_CLIENT_ID'),
     clientSecret: env.get('SPOTIFY_CLIENT_SECRET'),
-    callbackUrl: env.get('SPOTIFY_REDIRECT_URL'),
+    callbackUrl: env.get('SPOTIFY_CALLBACK_URL'),
     scopes: [
       'user-read-email', 
       'playlist-read-private', 

@@ -1,16 +1,9 @@
-import env from '#start/env'
 import app from '@adonisjs/core/services/app'
-import { Secret } from '@adonisjs/core/helpers'
 import { defineConfig } from '@adonisjs/core/http'
 
 /**
- * Clé secrète de l'application
- * Utilisée pour chiffrer les cookies, générer des URLs signées et le module de chiffrement
- * @type {Secret}
- * @warning Le module de chiffrement échouera à déchiffrer si la clé est perdue ou modifiée
- * @important Gardez cette clé en sécurité et ne la partagez jamais
+ * La clé secrète (APP_KEY) est désormais configurée dans config/encryption.ts (AdonisJS 7)
  */
-export const appKey = new Secret(env.get('APP_KEY'))
 
 /**
  * Configuration du serveur HTTP

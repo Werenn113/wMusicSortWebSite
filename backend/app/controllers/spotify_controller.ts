@@ -44,8 +44,8 @@ export default class SpotifyController {
     async callback({ ally, auth, response }: HttpContext) {
         const spotify = ally.use('spotify')
 
-        if (spotify.accessDenied()) {
-            const error = spotify.getError()
+        if (spotify.accessDenied() || spotify.hasError() || spotify.stateMisMatch()) {
+            const error = spotify.stateMisMatch() && !spotify.hasError() ? 'state_mismatch' : spotify.getError()
             // Send message to parent window before closing
             return response.send(`
                 <!DOCTYPE html>
@@ -64,7 +64,27 @@ export default class SpotifyController {
             `)
         }
 
-        const spotifyUser = await spotify.user()
+        let spotifyUser
+        try {
+            spotifyUser = await spotify.user()
+        } catch (err: any) {
+            // Ex. 403 sur /v1/me : compte Spotify non autorisé (app en mode développement)
+            const status = err?.response?.status ?? 'unknown'
+            return response.send(`
+                <!DOCTYPE html>
+                <html>
+                <head><title>Spotify Connection Error</title></head>
+                <body>
+                    <script>
+                        if (window.opener) {
+                            window.opener.postMessage({ type: 'spotify-auth', success: false, error: 'spotify_api_${status}' }, '*');
+                        }
+                    </script>
+                    <p>Spotify a refusé l'accès au profil (HTTP ${status}). Vérifie que ton compte Spotify est ajouté dans User Management de ton app sur le Spotify Developer Dashboard.</p>
+                </body>
+                </html>
+            `)
+        }
         const user = auth.user!
 
         await ConnectedAccount.updateOrCreate(

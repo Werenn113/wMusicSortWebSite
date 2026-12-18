@@ -23,7 +23,7 @@ class MusicClassifierService {
    * @constructor
    */
   constructor() {
-    this.genAI = new GoogleGenAI({ apiKey: env.get('GOOGLE_AI_API_KEY') })
+    this.genAI = new GoogleGenAI({ apiKey: env.get('GEMINI_API_KEY') })
   }
 
   /**

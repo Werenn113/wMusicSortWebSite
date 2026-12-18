@@ -47,7 +47,7 @@ cd backend && npm install && cd ..
 cd frontend && npm install && cd ..
 
 log "🚀 Lancement des bases de données..."
-if docker compose -f docker-compose.dev.yml up -d; then
+if docker compose --env-file ./backend/.env -f ./.dev/docker-compose.dev.yml up -d; then
     log "✅ TOUT EST PRÊT ! Tapez : npm run dev"
 else
     warn "❌ Docker nécessite un redémarrage de session (fermez/rouvrez le terminal)."

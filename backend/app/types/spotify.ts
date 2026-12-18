@@ -175,7 +175,7 @@ interface SpotifyShow {
  * Représente un épisode de podcast Spotify
  * @interface SpotifyEpisodeObject
  */
-interface SpotifyEpisodeObject {
+export interface SpotifyEpisodeObject {
   audio_preview_url?: string // deprecated
   description: string
   html_description: string

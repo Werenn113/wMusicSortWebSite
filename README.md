@@ -5,7 +5,7 @@
 **Classifiez automatiquement votre bibliothèque musicale Spotify par genres avec l'intelligence artificielle**
 
 [![AdonisJS](https://img.shields.io/badge/Backend-AdonisJS-5A45FF?style=flat&logo=adonisjs)](https://adonisjs.com/)
-[![Nuxt](https://img.shields.io/badge/Frontend-Nuxt%203-00DC82?style=flat&logo=nuxt.js)](https://nuxt.com/)
+[![Nuxt](https://img.shields.io/badge/Frontend-Nuxt%204-00DC82?style=flat&logo=nuxt.js)](https://nuxt.com/)
 [![Spotify](https://img.shields.io/badge/API-Spotify-1DB954?style=flat&logo=spotify)](https://developer.spotify.com/)
 [![Google AI](https://img.shields.io/badge/AI-Gemini-4285F4?style=flat&logo=google)](https://ai.google.dev/)
 
@@ -33,7 +33,7 @@ Le projet est structuré en monorepo avec deux applications principales :
 
 ```
 wMusicSortWebSite/
-├── backend/          # API REST (AdonisJS v6)
+├── backend/          # API REST (AdonisJS v7)
 ├── frontend/         # Interface utilisateur (Nuxt 4)
 ├── bruno_test/       # Collection de tests API (Bruno)
 └── .dev/             # Scripts pour setup l'environnement de dev
@@ -44,7 +44,7 @@ wMusicSortWebSite/
 
 #### Backend (AdonisJS)
 
-- **Framework** : AdonisJS v6
+- **Framework** : AdonisJS v7
 - **Authentification** : @adonisjs/auth + @adonisjs/ally (OAuth Spotify)
 - **Base de données** : PostgreSQL avec Lucid ORM
 - **Cache** : Redis
@@ -66,8 +66,8 @@ wMusicSortWebSite/
 
 ### Prérequis
 
-- Node.js >= 20.x
-- PostgreSQL >= 14
+- Node.js >= 24.x
+- PostgreSQL >= 14 (Docker de dev : PostgreSQL 19)
 - Redis
 - npm ou pnpm
 - Un compte [Spotify Developer](https://developer.spotify.com/)
@@ -193,7 +193,7 @@ Tous les endpoints nécessitent une authentification :
 
 ### Intelligence Artificielle
 
-- `GET /ai/test` - Tester l'intégration avec Gemini
+- `POST /ai/class` - Classer des morceaux dans des catégories avec Gemini (body : `{ tracks, categories }`)
 
 ---
 

@@ -2,11 +2,11 @@
     "name": "wmusicsort-root",
     "private": true,
     "scripts": {
-        "setup": "bash ./.dev/setup.sh",
+        "setup": "node .dev/setup.mjs",
         "db:refresh": "cd backend && node ace migration:fresh",
         "dev:backend": "cd backend && npm run dev",
         "dev:frontend": "cd frontend && npm run dev",
-        "dev": "bash ./.dev/dev.sh"
+        "dev": "node .dev/dev.mjs"
     },
     "devDependencies": {
         "@iconify-json/lucide": "^1.2.165",

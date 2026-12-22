@@ -67,9 +67,9 @@ wMusicSortWebSite/
 ### Prérequis
 
 - Node.js >= 24.x
-- PostgreSQL >= 14 (Docker de dev : PostgreSQL 19)
-- Redis
-- npm ou pnpm
+- Git
+- Docker (Docker Desktop sous Windows et macOS), qui fournit PostgreSQL 19 et Redis ; sinon PostgreSQL >= 14 et Redis installés localement
+- npm
 - Un compte [Spotify Developer](https://developer.spotify.com/)
 - Une clé API [Google AI Studio](https://ai.google.dev/)
 
@@ -80,11 +80,27 @@ git clone <repository-url>
 cd wMusicSortWebSite
 ```
 
-### 2. Configuration des variables d'environnement
+### 2. Configuration initiale
 
-#### Backend
+Les mêmes commandes fonctionnent sous Windows (PowerShell ou cmd), Linux et macOS. Docker doit être démarré (sous Windows et macOS : Docker Desktop).
 
-Créez un fichier `.env` dans le dossier `backend/` :
+```bash
+# À la racine du projet
+npm run setup
+```
+
+Cette commande :
+
+1. vérifie Node.js, Git et Docker, et indique comment installer ce qui manque (elle n'installe aucun logiciel système) ;
+2. installe les dépendances npm (racine, backend, frontend) ;
+3. crée `backend/.env` à partir de `backend/.env.example` s'il n'existe pas, et génère `APP_KEY` si elle est vide ;
+4. démarre PostgreSQL et Redis avec Docker, puis lance les migrations.
+
+Pour faire uniquement les vérifications, sans rien modifier : `npm run setup -- --check`.
+
+### 3. Variables d'environnement
+
+Au premier lancement, remplissez `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` et `GEMINI_API_KEY` dans `backend/.env`, puis relancez `npm run setup` : les migrations ne peuvent pas s'exécuter tant que ces variables sont vides.
 
 ```env
 # Application
@@ -98,7 +114,7 @@ SESSION_DRIVER=cookie
 DB_HOST=127.0.0.1
 DB_PORT=5432
 DB_USER=postgres
-DB_PASSWORD=
+DB_PASSWORD=postgres
 DB_DATABASE=wmusicsort
 
 # Redis
@@ -109,35 +125,15 @@ REDIS_PASSWORD=
 # Spotify OAuth
 SPOTIFY_CLIENT_ID=<votre-client-id>
 SPOTIFY_CLIENT_SECRET=<votre-client-secret>
-SPOTIFY_CALLBACK_URL=http://localhost:3333/spotify/callback
+SPOTIFY_CALLBACK_URL=http://127.0.0.1:3333/spotify/callback
 
 # Google Gemini
 GEMINI_API_KEY=<votre-clé-api-gemini>
 ```
 
-### 3. Installation des dépendances
+Dans le [tableau de bord Spotify](https://developer.spotify.com/dashboard), déclarez exactement cette Redirect URI : `http://127.0.0.1:3333/spotify/callback` (Spotify n'accepte pas `localhost`).
 
-```bash
-# Installation globale
-npm install
-
-# Installation backend
-cd backend
-npm install
-
-# Installation frontend
-cd ../frontend
-npm install
-```
-
-### 4. Configuration de la base de données
-
-```bash
-cd backend
-node ace migration:run
-```
-
-### 5. Lancement du projet
+### 4. Lancement du projet
 
 #### Option A : Lancement automatique (développement)
 
@@ -146,9 +142,11 @@ node ace migration:run
 npm run dev
 ```
 
-Cette commande lancera simultanément le backend et le frontend.
+Cette commande démarre PostgreSQL et Redis avec Docker, puis le backend et le frontend ensemble. Sans Docker, PostgreSQL et Redis doivent déjà tourner.
 
 #### Option B : Lancement séparé
+
+PostgreSQL et Redis doivent déjà tourner.
 
 ```bash
 # Terminal 1 - Backend
@@ -160,8 +158,10 @@ npm run dev:frontend
 
 L'application sera accessible sur :
 
-- **Frontend** : http://localhost:3000
-- **Backend API** : http://localhost:3333
+- **Frontend** : http://127.0.0.1:3000
+- **Backend API** : http://127.0.0.1:3333
+
+Utilisez bien `127.0.0.1` et non `localhost`, sinon les requêtes vers l'API sont bloquées (CORS).
 
 ---
 

@@ -30,9 +30,9 @@ export const useSpotifyLogout = () => {
         try {
             await $fetch('/api/spotify/logout', { method: 'POST', credentials: 'include' })
             authStore.isSpotifyConnected = false
-            toast.add({ title: "Success", description: "Spotify account disconnected successfully.", color: 'success' })
+            toast.add({ title: "Compte déconnecté", description: "Ton compte Spotify n'est plus relié.", color: 'success' })
         } catch (error) {
-            toast.add({ title: "Error", description: "Spotify disconnection failed.", color: 'error' })
+            toast.add({ title: "Erreur", description: "La déconnexion de Spotify a échoué.", color: 'error' })
         }
     }
 

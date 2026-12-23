@@ -15,7 +15,34 @@ export default defineNuxtConfig({
     enabled: true
   },
 
+  app: {
+    head: {
+      htmlAttrs: { lang: 'fr' },
+      titleTemplate: '%s · wMusicSort',
+      meta: [
+        { name: 'description', content: 'Crée tes catégories, choisis une playlist, et l\'IA range chaque titre dans la bonne pile.' }
+      ],
+      link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }
+      ]
+    }
+  },
+
   css: ['~/assets/css/main.css'],
+
+  // Thème choisi dans l'en-tête, gardé dans le navigateur. Sombre à la première visite.
+  colorMode: {
+    preference: 'dark',
+    fallback: 'dark',
+    storageKey: 'wmusicsort-theme'
+  },
+
+  fonts: {
+    families: [
+      { name: 'Bagel Fat One', provider: 'google', weights: [400], subsets: ['latin', 'latin-ext'] },
+      { name: 'Onest', provider: 'google', weights: ['400 800'], subsets: ['latin', 'latin-ext', 'cyrillic'] }
+    ]
+  },
 
   routeRules: {
     '/': { prerender: true },

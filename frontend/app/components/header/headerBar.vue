@@ -1,38 +1,23 @@
-<script setup lang="ts">
-interface Link {
-  text: string
-  to: string
-}
-
-const links: Link[] = [
-  { text: "Home", to: "/" },
-  { text: "Features", to: "#features" },
-  { text: "Pricing", to: "#pricing" },
-]
-</script>
-
+<!--
+  Barre de navigation fixée en haut de toutes les pages.
+-->
 <template>
-  <header
-    class="sticky top-0 z-50 bg-slate-900/80 backdrop-blur-md border-b border-slate-700"
-  >
-    <nav class="px-4">
-      <div class="flex items-center h-16 relative">
-        <!-- Logo (Left) -->
-        <div class="shrink-0">
-          <HeaderPageTitle title="wMusicSort" icon="i-lucide-music" />
-        </div>
+  <header class="sticky top-0 z-40 border-b-2 border-ink bg-panel">
+    <nav
+      aria-label="Navigation principale"
+      class="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:px-6"
+    >
+      <HeaderPageTitle title="wMusicSort" />
 
-        <!-- Menu (Center) -->
-        <div class="absolute left-1/2 transform -translate-x-1/2">
-          <div class="flex items-center gap-8">
-            <HeaderButtonLink :links="links" />
-          </div>
-        </div>
-
-        <!-- Auth Buttons (Right) -->
-        <div class="ml-auto flex items-center gap-3">
+      <div class="ml-auto flex items-center gap-1 sm:gap-2">
+        <BrandButton to="/#how" tone="clear" class="max-md:hidden">
+          Comment ça marche
+        </BrandButton>
+        <!-- La page d'accueil est pré-rendue sans utilisateur : l'état connecté et le thème ne sont connus que du navigateur -->
+        <ClientOnly>
+          <HeaderThemeMenu />
           <HeaderAuthButtons />
-        </div>
+        </ClientOnly>
       </div>
     </nav>
   </header>

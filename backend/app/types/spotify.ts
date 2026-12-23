@@ -25,36 +25,36 @@ interface SpotifyImage {
  * Représente une playlist Spotify complète avec toutes ses métadonnées
  * @interface SpotifyPlaylist
  */
-interface SpotifyPlaylist {
+export interface SpotifyPlaylist {
   collaborative: boolean
   description: string
   external_urls: { spotify: string }
   href: string
   id: string
-  images: SpotifyImage[]
+  images: SpotifyImage[] | null
   name: string
   owner: SpotifyUser
   public: boolean
   snapshot_id: string
-  tracks: { href: string, total: number }
+  items?: { href: string, total: number } // absent si la playlist appartient à un autre utilisateur
+  tracks?: { href: string, total: number } // ancien nom de "items" (avant février 2026)
   type: string
   uri: string
 }
 
 /**
- * Réponse de l'API Spotify pour la liste des playlists
- * Inclut la pagination et les métadonnées de la requête
- * @interface SpotifyPlaylistsResponse
+ * Page de résultats de l'API Spotify (playlists, morceaux d'une playlist, etc.)
+ * @interface SpotifyPage
  * @exports
  */
-export interface SpotifyPlaylistsResponse {
+export interface SpotifyPage<T> {
   href: string
   limit: number
-  next?: string
+  next: string | null
   offset: number
-  previous?: string
+  previous: string | null
   total: number
-  items: SpotifyPlaylist[]
+  items: T[]
 }
 
 /**
@@ -80,8 +80,8 @@ export interface Playlist {
   id: string
   image: string[]
   name: string
-  owner: SpotifyUser
-  tracksCount: number
+  owner: { id: string, display_name?: string }
+  tracksCount: number | null // null si Spotify ne donne pas accès au contenu
   url: string
 }
 
@@ -200,30 +200,17 @@ export interface SpotifyEpisodeObject {
 }
 
 /**
- * Représente un morceau dans une playlist avec métadonnées d'ajout
- * @interface SpotifyPlaylistTrackObject
+ * Représente un élément d'une playlist avec métadonnées d'ajout
+ * L'élément est null si le morceau n'est plus disponible
+ * @interface SpotifyPlaylistItem
+ * @exports
  */
-interface SpotifyPlaylistTrackObject {
+export interface SpotifyPlaylistItem {
   added_at: string
   added_by: SpotifyUser
   is_local: boolean
-  track: SpotifyTrackObject // | SpotifyEpisodeObject
-}
-
-/**
- * Réponse de l'API Spotify pour la liste des morceaux d'une playlist
- * Inclut la pagination et les métadonnées de la requête
- * @interface SpotifyTracksResponse
- * @exports
- */
-export interface SpotifyTracksResponse {
-  href: string
-  limit: number
-  next?: string
-  offset: number
-  previous?: string
-  total: number
-  items: SpotifyPlaylistTrackObject[]
+  item?: SpotifyTrackObject | null
+  track?: SpotifyTrackObject | null // ancien nom de "item" (avant février 2026)
 }
 
 /**

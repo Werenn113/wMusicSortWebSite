@@ -47,16 +47,16 @@ export const useRegister = () => {
             await authStore.register(event.data)
 
             toast.add({
-                title: "Registration successful",
-                description: "You are now registered.",
+                title: "Compte créé",
+                description: "Bienvenue sur wMusicSort.",
                 color: 'success'
             })
 
             router.push('/dashboard')
         } catch (error) {
             toast.add({
-                title: "Registration failed",
-                description: "Registration has failed.",
+                title: "Inscription impossible",
+                description: "Le compte n'a pas pu être créé.",
                 color: 'error'
             })
         }

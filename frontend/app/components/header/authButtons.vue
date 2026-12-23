@@ -2,8 +2,8 @@
   Composant des boutons d'authentification dans le header.
   
   Affiche différents boutons selon l'état d'authentification :
-  - Non authentifié : Boutons Sign In / Register
-  - Authentifié : Dropdown menu avec username, Dashboard et Logout
+  - Non authentifié : Boutons Connexion / Inscription
+  - Authentifié : Dropdown menu avec username, tableau de bord et déconnexion
   
   Fonctionnalités :
   - Affichage conditionnel selon authStore
@@ -15,44 +15,38 @@ const authStore = useAuthStore();
 const { onClickLogoutButton } = useLogout();
 
 const dropdownItems = [
-  [{ label: "Dashboard", to: "/dashboard" }],
-  [{ label: "Logout", onSelect: onClickLogoutButton, class: "cursor-pointer" }],
+  [{ label: "Tableau de bord", icon: "i-lucide-layers", to: "/dashboard" }],
+  [
+    {
+      label: "Se déconnecter",
+      icon: "i-lucide-log-out",
+      onSelect: onClickLogoutButton,
+    },
+  ],
 ];
 </script>
 
 <template>
-  <!-- Auth Actions -->
-  <div v-if="!authStore.isAuthenticated" class="flex items-center gap-3">
-    <UButton
-      to="/auth/login"
-      variant="ghost"
-      color="neutral"
-      size="sm"
-      class="hidden sm:inline-flex"
-    >
-      Sign In
-    </UButton>
-    <UButton
-      to="/auth/register"
-      color="primary"
-      size="sm"
-      class="hidden sm:inline-flex"
-    >
-      Register
-    </UButton>
-  </div>
+  <template v-if="!authStore.isAuthenticated">
+    <BrandButton to="/auth/login" tone="clear" class="max-sm:px-2 max-[359px]:px-1 max-[359px]:text-sm">
+      Connexion
+    </BrandButton>
+    <BrandButton to="/auth/register" class="max-sm:px-4 max-[359px]:px-3 max-[359px]:text-sm">Inscription</BrandButton>
+  </template>
 
-  <div v-else>
-    <UDropdownMenu :items="dropdownItems">
-      <UButton
-        icon="i-lucide-user"
-        variant="ghost"
-        color="neutral"
-        size="sm"
-        class="cursor-pointer"
-      >
-        {{ authStore.user?.username }}
-      </UButton>
-    </UDropdownMenu>
-  </div>
+  <UDropdownMenu v-else :items="dropdownItems" :content="{ align: 'end' }">
+    <button
+      type="button"
+      class="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 border-ink bg-raised py-1 pr-3 pl-1 font-bold hover:bg-pile-yellow hover:text-ink"
+    >
+      <BrandFace
+        :seed="authStore.user?.username ?? ''"
+        class="size-8 rounded-full border-2 border-ink"
+      />
+      <span class="max-w-28 truncate sm:max-w-48">{{
+        authStore.user?.username
+      }}</span>
+      <UIcon name="i-lucide-chevron-down" class="size-4 shrink-0" />
+    </button>
+  </UDropdownMenu>
 </template>

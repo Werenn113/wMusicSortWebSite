@@ -1,9 +1,10 @@
 import ConnectedAccount from "#models/connected_account";
 import env from "#start/env";
 import { HttpContext } from "@adonisjs/core/http";
-import { Playlist, SpotifyPlaylistsResponse, SpotifyRefreshResponse, SpotifyTracksResponse, Track } from "#types/spotify"
+import { Playlist, SpotifyPage, SpotifyPlaylist, SpotifyPlaylistItem, SpotifyRefreshResponse, Track } from "#types/spotify"
 import { DateTime } from "luxon";
 import User from "#models/user";
+import { renderOauthPopup } from "#utils/oauth_popup"
 
 /**
  * Contrôleur pour gérer les interactions avec l'API Spotify
@@ -45,23 +46,17 @@ export default class SpotifyController {
         const spotify = ally.use('spotify')
 
         if (spotify.accessDenied() || spotify.hasError() || spotify.stateMisMatch()) {
-            const error = spotify.stateMisMatch() && !spotify.hasError() ? 'state_mismatch' : spotify.getError()
-            // Send message to parent window before closing
-            return response.send(`
-                <!DOCTYPE html>
-                <html>
-                <head><title>Spotify Connection Error</title></head>
-                <body>
-                    <script>
-                        if (window.opener) {
-                            window.opener.postMessage({ type: 'spotify-auth', success: false, error: '${error}' }, '*');
-                        }
-                        window.close();
-                    </script>
-                    <p>Connection error. This window will close automatically...</p>
-                </body>
-                </html>
-            `)
+            // Le paramètre "error" vient de l'URL : on n'en garde que des codes connus
+            let error = 'oauth_error'
+            if (spotify.accessDenied()) error = 'access_denied'
+            else if (spotify.stateMisMatch() && !spotify.hasError()) error = 'state_mismatch'
+
+            return response.send(renderOauthPopup('spotify-auth', {
+                title: 'Erreur de connexion à Spotify',
+                message: 'Erreur de connexion. Cette fenêtre va se fermer...',
+                result: { success: false, error },
+                closeDelay: 0
+            }))
         }
 
         let spotifyUser
@@ -69,21 +64,12 @@ export default class SpotifyController {
             spotifyUser = await spotify.user()
         } catch (err: any) {
             // Ex. 403 sur /v1/me : compte Spotify non autorisé (app en mode développement)
-            const status = err?.response?.status ?? 'unknown'
-            return response.send(`
-                <!DOCTYPE html>
-                <html>
-                <head><title>Spotify Connection Error</title></head>
-                <body>
-                    <script>
-                        if (window.opener) {
-                            window.opener.postMessage({ type: 'spotify-auth', success: false, error: 'spotify_api_${status}' }, '*');
-                        }
-                    </script>
-                    <p>Spotify a refusé l'accès au profil (HTTP ${status}). Vérifie que ton compte Spotify est ajouté dans User Management de ton app sur le Spotify Developer Dashboard.</p>
-                </body>
-                </html>
-            `)
+            const status = Number(err?.response?.status) || 'unknown'
+            return response.send(renderOauthPopup('spotify-auth', {
+                title: 'Erreur de connexion à Spotify',
+                message: `Spotify a refusé l'accès au profil (HTTP ${status}). Vérifie que ton compte Spotify est ajouté dans User Management de ton app sur le Spotify Developer Dashboard.`,
+                result: { success: false, error: `spotify_api_${status}` }
+            }))
         }
         const user = auth.user!
 
@@ -101,21 +87,12 @@ export default class SpotifyController {
         )
 
         // Send success message and close window
-        return response.send(`
-            <!DOCTYPE html>
-            <html>
-            <head><title>Spotify Connection Successful</title></head>
-            <body>
-                <script>
-                    if (window.opener) {
-                        window.opener.postMessage({ type: 'spotify-auth', success: true }, '*');
-                    }
-                    setTimeout(() => window.close(), 500);
-                </script>
-                <p>Connection successful! This window will close automatically...</p>
-            </body>
-            </html>
-        `)
+        return response.send(renderOauthPopup('spotify-auth', {
+            title: 'Connexion à Spotify réussie',
+            message: 'Connexion réussie ! Cette fenêtre va se fermer...',
+            result: { success: true },
+            closeDelay: 500
+        }))
     }
 
     /**
@@ -159,7 +136,7 @@ export default class SpotifyController {
 
     /**
      * Récupère la liste des playlists de l'utilisateur depuis Spotify
-     * Limite de 50 playlists par requête
+     * Parcourt toutes les pages de résultats (50 playlists par page)
      * @param {HttpContext} context - Contexte HTTP contenant auth et response
      * @returns {Promise<void>} JSON avec tableau de playlists simplifiées
      * @throws {Error} Si le compte Spotify n'est pas trouvé ou si l'API Spotify échoue
@@ -171,31 +148,19 @@ export default class SpotifyController {
         const accessToken = await this.getValidToken(spotifyAccount)
 
         try {
-            const apiResponse = await fetch(`${this.baseApiUrl}/me/playlists?limit=50&offset=0`, {
-                method: 'GET',
-                headers: {
-                    'Authorization': `Bearer ${accessToken}`,
-                    'Content-Type': 'application/json'
-                }
-            })
+            const playlists = await this.fetchAllPages<SpotifyPlaylist | null>('/me/playlists', 50, accessToken)
 
-            if (!apiResponse.ok) {
-                const errorBody = await apiResponse.text()
-                throw new Error(`Spotify API Error (${apiResponse.status}): ${errorBody}`)
-            }
-
-            const data = await apiResponse.json() as SpotifyPlaylistsResponse
-
-            const simplifiedPlaylists: Playlist[] = data.items.map((playlist) => {
-                return {
+            const simplifiedPlaylists: Playlist[] = playlists
+                .filter((playlist) => playlist !== null)
+                .map((playlist) => ({
                     id: playlist.id,
-                    image: playlist.images.map(img => img.url),
+                    image: (playlist.images ?? []).map(img => img.url),
                     name: playlist.name,
                     owner: playlist.owner,
-                    tracksCount: playlist.tracks.total,
+                    // Spotify ne donne pas le contenu des playlists des autres utilisateurs
+                    tracksCount: playlist.items?.total ?? playlist.tracks?.total ?? null,
                     url: playlist.uri
-                }
-            })
+                }))
 
             return response.json(simplifiedPlaylists)
 
@@ -222,27 +187,25 @@ export default class SpotifyController {
         const accessToken = await this.getValidToken(spotifyAccount)
 
         try {
-            const getTracksResponse = await fetch(`${this.baseApiUrl}/playlists/${params.playlistId}/tracks`, {
-                method: 'GET',
-                headers: {
-                    'Authorization': `Bearer ${accessToken}`,
-                    'Content-Type': 'application/json'
-                }
-            })
+            const playlistId = encodeURIComponent(params.playlistId)
+            const items = await this.fetchAllPages<SpotifyPlaylistItem>(`/playlists/${playlistId}/items`, 100, accessToken)
 
-            if (!getTracksResponse.ok) {
-                const errorBody = await getTracksResponse.text()
-                throw new Error(`Spotify API Error (${getTracksResponse.status}): ${errorBody}`)
+            // On ignore ce qui ne peut pas être classé : morceaux supprimés (null),
+            // fichiers locaux (sans id) et épisodes de podcast.
+            // La Map évite d'afficher et de classer deux fois le même morceau.
+            const tracksById = new Map<string, Track>()
+            for (const entry of items) {
+                const track = entry?.item ?? entry?.track
+                if (!track?.id || entry.is_local || track.type !== 'track') continue
+
+                tracksById.set(track.id, {
+                    id: track.id,
+                    name: track.name,
+                    artists: track.artists.map(artist => artist.name)
+                })
             }
+            const simplifiedTracks = [...tracksById.values()]
 
-            const tracks = await getTracksResponse.json() as SpotifyTracksResponse
-            const simplifiedTracks: Track[] = tracks.items.map((track) => {
-                return {
-                    id: track.track.id,
-                    name: track.track.name,
-                    artists: track.track.artists.map(artist => artist.name)
-                }
-            })
             return response.json(simplifiedTracks)
         } catch (error) {
             console.error('Erreur lors de la récupération des tracks:', error)
@@ -251,6 +214,37 @@ export default class SpotifyController {
                 detail: error instanceof Error ? error.message : 'Erreur inconnue'
             })
         }
+    }
+
+    /**
+     * Récupère toutes les pages d'une liste de l'API Spotify
+     * @private
+     * @param {string} path - Chemin de l'endpoint (ex: '/me/playlists')
+     * @param {number} limit - Nombre d'éléments par page (maximum accepté par l'endpoint)
+     * @param {string} accessToken - Token d'accès Spotify valide
+     * @returns {Promise<T[]>} Éléments de toutes les pages
+     * @throws {Error} Si l'API Spotify renvoie une erreur
+     */
+    private async fetchAllPages<T>(path: string, limit: number, accessToken: string): Promise<T[]> {
+        const results: T[] = []
+        let hasNext = true
+
+        for (let offset = 0; hasNext; offset += limit) {
+            const apiResponse = await fetch(`${this.baseApiUrl}${path}?limit=${limit}&offset=${offset}`, {
+                headers: { 'Authorization': `Bearer ${accessToken}` }
+            })
+
+            if (!apiResponse.ok) {
+                const errorBody = await apiResponse.text()
+                throw new Error(`Spotify API Error (${apiResponse.status}): ${errorBody}`)
+            }
+
+            const page = await apiResponse.json() as SpotifyPage<T>
+            results.push(...page.items)
+            hasNext = Boolean(page.next)
+        }
+
+        return results
     }
 
     /**

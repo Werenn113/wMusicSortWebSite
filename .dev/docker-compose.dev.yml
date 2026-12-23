@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:19
+    image: postgres:latest
     restart: always
     environment:
       POSTGRES_PASSWORD: ${DB_PASSWORD}

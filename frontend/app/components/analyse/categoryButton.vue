@@ -1,5 +1,5 @@
 <!--
-  Composant d'affichage des catégories sous forme de badges.
+  Composant d'affichage des catégories sous forme de étiquettes.
   
   Affiche la liste des catégories créées avec un bouton de suppression.
   Chaque catégorie a une couleur unique.
@@ -11,7 +11,7 @@
   - remove : Émis lors du clic sur le bouton de suppression
 -->
 <script setup lang="ts">
-const props = defineProps<{
+defineProps<{
   categories: Category[];
 }>();
 
@@ -25,29 +25,24 @@ const removeCategory = (categoryName: string) => {
 </script>
 
 <template>
-  <div class="flex flex-wrap gap-2 min-h-10">
-    <div
+  <ul v-if="categories.length > 0" class="flex flex-wrap gap-2">
+    <li
       v-for="category in categories"
       :key="category.name"
       :class="[
-        'inline-flex items-center gap-2 px-4 py-2 rounded-full font-medium text-sm',
+        'inline-flex max-w-full items-center rounded-xl border-2 border-ink pl-4 font-bold text-ink',
         category.color,
       ]"
     >
-      {{ category.name }}
+      <span class="truncate">{{ category.name }}</span>
       <button
+        type="button"
+        :aria-label="`Supprimer ${category.name}`"
+        class="flex size-10 focus-visible:outline-ink focus-visible:-outline-offset-4 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-ink/15"
         @click="removeCategory(category.name)"
-        class="hover:bg-white/20 rounded-full w-5 h-5 flex items-center justify-center transition-colors cursor-pointer"
       >
-        ×
+        <UIcon name="i-lucide-x" class="size-4" />
       </button>
-    </div>
-
-    <div
-      v-if="categories.length === 0"
-      class="text-slate-400 italic text-sm py-2"
-    >
-      No categories created
-    </div>
-  </div>
+    </li>
+  </ul>
 </template>

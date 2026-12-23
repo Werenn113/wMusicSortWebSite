@@ -13,6 +13,7 @@ import { middleware } from './kernel.js'
 // Controllers
 import AuthController from '#controllers/auth_controller'
 import SpotifyController from '#controllers/spotify_controller'
+import YoutubeController from '#controllers/youtube_controller'
 import GeminiController from '#controllers/gemini_controller'
 
 /*
@@ -63,6 +64,24 @@ router
     router.get('/tracks/:playlistId', [SpotifyController, 'getPlaylistTracks'])
   })
   .prefix('/spotify')
+  .use(middleware.auth())
+
+/*
+|--------------------------------------------------------------------------
+| YouTube Music Integration Routes
+|--------------------------------------------------------------------------
+| Mêmes routes que pour Spotify, avec les playlists du compte Google
+*/
+router
+  .group(() => {
+    router.get('/link', [YoutubeController, 'redirect'])
+    router.get('/callback', [YoutubeController, 'callback'])
+    router.get('/status', [YoutubeController, 'status'])
+    router.post('/logout', [YoutubeController, 'logout'])
+    router.get('/playlists', [YoutubeController, 'getUserPlaylists'])
+    router.get('/tracks/:playlistId', [YoutubeController, 'getPlaylistTracks'])
+  })
+  .prefix('/youtube')
   .use(middleware.auth())
 
 /*

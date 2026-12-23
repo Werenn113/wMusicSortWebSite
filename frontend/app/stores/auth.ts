@@ -18,6 +18,9 @@ import { ref } from 'vue';
  * ```
  */
 export const useAuthStore = defineStore("users", () => {
+    /** Côté serveur, transmet au backend le cookie de session du navigateur */
+    const requestFetch = useRequestFetch()
+
     /** Données de l'utilisateur connecté (null si non authentifié) */
     const user = ref<User | null>(null);
 
@@ -26,6 +29,9 @@ export const useAuthStore = defineStore("users", () => {
 
     /** État de la connexion au compte Spotify */
     const isSpotifyConnected = ref(false)
+
+    /** État de la connexion au compte YouTube Music */
+    const isYoutubeConnected = ref(false)
 
     /**
      * Enregistre un nouvel utilisateur dans l'application.
@@ -99,7 +105,7 @@ export const useAuthStore = defineStore("users", () => {
      */
     async function fetchUserDatas() {
         try {
-            const data = await $fetch<User>('/api/auth/user_data', { credentials: 'include' })
+            const data = await requestFetch<User>('/api/auth/user_data', { credentials: 'include' })
             user.value = data
         } catch (error) {
             user.value = null
@@ -123,6 +129,8 @@ export const useAuthStore = defineStore("users", () => {
             credentials: 'include'
         })
         user.value = null
+        isSpotifyConnected.value = false
+        isYoutubeConnected.value = false
     }
 
     /**
@@ -141,12 +149,24 @@ export const useAuthStore = defineStore("users", () => {
      */
     async function checkSpotifyConnection() {
         try {
-            const response = await $fetch<{ connected: boolean }>('/api/spotify/status', { credentials: 'include' })
+            const response = await requestFetch<{ connected: boolean }>('/api/spotify/status', { credentials: 'include' })
             isSpotifyConnected.value = response.connected
         } catch (error) {
             isSpotifyConnected.value = false
         }
     }
 
-    return { user, isAuthenticated, isSpotifyConnected, register, login, fetchUserDatas, logout, checkSpotifyConnection };
+    /**
+     * Vérifie si l'utilisateur a connecté son compte YouTube Music.
+     */
+    async function checkYoutubeConnection() {
+        try {
+            const response = await requestFetch<{ connected: boolean }>('/api/youtube/status', { credentials: 'include' })
+            isYoutubeConnected.value = response.connected
+        } catch {
+            isYoutubeConnected.value = false
+        }
+    }
+
+    return { user, isAuthenticated, isSpotifyConnected, isYoutubeConnected, register, login, fetchUserDatas, logout, checkSpotifyConnection, checkYoutubeConnection };
 });

@@ -23,14 +23,15 @@ export const useMusicApps = () => {
     const authStore = useAuthStore()
     const { spotifyConnection } = useSpotifyLogin()
     const { spotifyDisconnection } = useSpotifyLogout()
+    const { youtubeConnection, youtubeDisconnection } = useYoutubeConnection()
 
     /**
      * Liste computed des applications musicales avec leur configuration.
      * 
      * Applications actuellement configurées :
-     * - Spotify (✅ disponible)
+     * - Spotify (⚠️ temporairement indisponible : l'API exige un compte Premium)
      * - Apple Music (🔜 à venir)
-     * - YouTube Music (🔜 à venir)
+     * - YouTube Music (✅ disponible)
      * - Deezer (🔜 à venir)
      * - Tidal (🔜 à venir)
      * - SoundCloud (🔜 à venir)
@@ -44,6 +45,8 @@ export const useMusicApps = () => {
             color: 'bg-green-500',
             isConnected: authStore.isSpotifyConnected,
             isCommingSoon: false,
+            isUnavailable: true, // À retirer quand l'accès à l'API Spotify est rétabli
+            analysePath: '/spotify/analyse',
             onConnect: spotifyConnection,
             onDisconnect: spotifyDisconnection
         },
@@ -58,8 +61,11 @@ export const useMusicApps = () => {
             name: 'YouTube Music',
             icon: 'i-mdi-youtube',
             color: 'bg-red-600',
-            isConnected: false,
-            isCommingSoon: true
+            isConnected: authStore.isYoutubeConnected,
+            isCommingSoon: false,
+            analysePath: '/youtube/analyse',
+            onConnect: youtubeConnection,
+            onDisconnect: youtubeDisconnection
         },
         {
             name: 'Deezer',

@@ -21,17 +21,23 @@ export const useLogout = () => {
     const auth = useAuthStore()
     const toast = useToast()
     const router = useRouter()
+    const { clearCategories } = useCategoryManager()
+    const { clearPlaylist } = useSelectedPlaylist()
 
     /**
      * Gestionnaire du clic sur le bouton de déconnexion.
      * 
-     * Déconnecte l'utilisateur, affiche un toast de confirmation et
-     * redirige vers la page d'accueil.
+     * Déconnecte l'utilisateur, efface ses catégories et sa playlist en mémoire
+     * (pour ne pas les montrer à l'utilisateur suivant), affiche un toast de
+     * confirmation et redirige vers la page d'accueil.
      */
     async function onClickLogoutButton() {
         await auth.logout()
+        clearCategories()
+        clearPlaylist()
+        clearNuxtData(['spotifyPlaylists', 'youtubePlaylists'])
 
-        toast.add({ title: 'Logout successful', description: 'You are now logged out.', color: 'success' })
+        toast.add({ title: 'Déconnexion réussie', description: 'À bientôt !', color: 'success' })
         router.push("/")
     }
 

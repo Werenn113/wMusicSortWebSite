@@ -2,47 +2,63 @@
   Page du tableau de bord utilisateur.
   
   Affiche les applications musicales disponibles avec leur état de connexion.
-  Vérifie automatiquement la connexion Spotify au montage.
+  Vérifie automatiquement les connexions Spotify et YouTube Music au montage.
   
   Middleware : auth (nécessite authentification)
   
   Fonctionnalités :
-  - Affichage des cartes d'applications musicales
-  - Grille responsive (4 colonnes)
-  - Vérification de la connexion Spotify
+  - Applications utilisables mises en avant, les autres dans une grille compacte
+  - Vérification des connexions Spotify et YouTube Music
 -->
 <script setup lang="ts">
 const { musicApps } = useMusicApps();
 const authStore = useAuthStore();
 
+const usableApps = computed(() =>
+  musicApps.value.filter((app) => !app.isCommingSoon && !app.isUnavailable)
+);
+const otherApps = computed(() =>
+  musicApps.value.filter((app) => app.isCommingSoon || app.isUnavailable)
+);
+
 onMounted(() => {
   authStore.checkSpotifyConnection();
+  authStore.checkYoutubeConnection();
 });
 
 definePageMeta({
   middleware: "auth",
 });
+
+useHead({ title: "Tableau de bord" });
 </script>
 
 <template>
-  <div
-    class="min-h-screen bg-linear-to-br from-slate-950 via-slate-900 to-slate-950"
-  >
+  <div>
     <DashboardTitle />
 
-    <!-- Music Apps Grid -->
-    <div class="max-w-7xl mx-auto px-8">
-      <h2 class="text-2xl font-bold text-white mb-4">Music apps</h2>
-      <div class="grid grid-cols-4 gap-4">
-        <DashboardMusicAppCard
-          v-for="musicApp in musicApps"
-          :key="musicApp.name"
-          :music-app="musicApp"
-          class="bg-slate-800 rounded-xl p-4 border border-slate-700 hover:border-slate-600 transition-all"
-        />
-      </div>
-    </div>
+    <div class="mx-auto max-w-7xl space-y-12 px-4 py-10 sm:px-6 sm:py-14">
+      <section>
+        <h2 class="mb-4 font-display text-2xl">Ton appli de musique</h2>
+        <div class="grid max-w-3xl gap-5">
+          <DashboardMusicAppCard
+            v-for="musicApp in usableApps"
+            :key="musicApp.name"
+            :music-app="musicApp"
+          />
+        </div>
+      </section>
 
-    <div></div>
+      <section>
+        <h2 class="mb-4 font-display text-2xl">Pas encore jouables</h2>
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <DashboardMusicAppCard
+            v-for="musicApp in otherApps"
+            :key="musicApp.name"
+            :music-app="musicApp"
+          />
+        </div>
+      </section>
+    </div>
   </div>
 </template>

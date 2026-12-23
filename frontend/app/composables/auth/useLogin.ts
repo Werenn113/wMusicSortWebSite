@@ -46,16 +46,16 @@ export const useLogin = () => {
             await authStore.login(event.data)
 
             toast.add({
-                title: "Login successful",
-                description: "You are now logged in.",
+                title: "Connexion réussie",
+                description: "Content de te revoir.",
                 color: 'success'
             })
 
             router.push('/dashboard')
         } catch (error) {
             toast.add({
-                title: "Login failed",
-                description: "Email or password is incorrect.",
+                title: "Connexion impossible",
+                description: "E-mail ou mot de passe incorrect.",
                 color: 'error'
             })
         }

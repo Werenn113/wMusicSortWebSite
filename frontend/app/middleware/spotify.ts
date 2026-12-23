@@ -2,7 +2,8 @@
  * Middleware de protection des routes nécessitant une connexion Spotify.
  * 
  * Vérifie que l'utilisateur est authentifié ET a connecté son compte Spotify.
- * Redirige vers le dashboard si l'une des conditions n'est pas remplie.
+ * Redirige vers la page de connexion s'il n'est pas authentifié,
+ * et vers le dashboard s'il n'a pas connecté Spotify.
  * 
  * Utilisé pour protéger les pages d'analyse de playlists Spotify.
  * 
@@ -15,14 +16,19 @@
  * </script>
  * ```
  */
-export default defineNuxtRouteMiddleware(() => {
+export default defineNuxtRouteMiddleware(async () => {
     const authStore = useAuthStore()
 
-    // Redirige vers /dashboard si l'utilisateur n'est pas authentifié ou n'a pas connecté Spotify
-    if (!authStore.isAuthenticated || !authStore.isSpotifyConnected) {
+    if (!authStore.isAuthenticated) {
+        return navigateTo('/auth/login')
+    }
+
+    // L'état Spotify n'est pas encore connu après un rechargement de la page
+    if (!authStore.isSpotifyConnected) {
+        await authStore.checkSpotifyConnection()
+    }
+
+    if (!authStore.isSpotifyConnected) {
         return navigateTo('/dashboard')
     }
 })
-
-
-// TODO : différencié les cas dans le if

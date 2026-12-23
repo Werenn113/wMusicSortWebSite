@@ -4,13 +4,13 @@
   Fournit la structure commune à toutes les pages :
   - Header avec navigation et authentification
   - Contenu principal (slot)
-  - Footer avec informations
+  - Footer
 -->
 <template>
-  <div class="min-h-screen bg-slate-950">
+  <div class="flex min-h-dvh flex-col">
     <HeaderBar />
 
-    <main class="min-h-[calc(100vh-4rem)]">
+    <main class="flex flex-1 flex-col">
       <slot />
     </main>
 

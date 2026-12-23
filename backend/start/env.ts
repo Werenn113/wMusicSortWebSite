@@ -52,9 +52,15 @@ export default await Env.create(new URL('../', import.meta.url), {
   | Variables for configuring ally package
   |----------------------------------------------------------
   */
-  SPOTIFY_CLIENT_ID: Env.schema.string(),
-  SPOTIFY_CLIENT_SECRET: Env.schema.string(),
-  SPOTIFY_CALLBACK_URL: Env.schema.string(),
+  SPOTIFY_CLIENT_ID: Env.schema.string.optional(),
+  SPOTIFY_CLIENT_SECRET: Env.schema.string.optional(),
+  SPOTIFY_CALLBACK_URL: Env.schema.string.optional(),
+
+  // Optionnelles : sans elles, seule la connexion YouTube Music est indisponible
+  GOOGLE_CLIENT_ID: Env.schema.string.optional(),
+  GOOGLE_CLIENT_SECRET: Env.schema.string.optional(),
+  GOOGLE_CALLBACK_URL: Env.schema.string.optional(),
 
   GEMINI_API_KEY: Env.schema.string(),
+  GEMINI_MODEL: Env.schema.string.optional(),
 })

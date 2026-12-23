@@ -9,8 +9,8 @@ import z from "zod";
  * @property password - Mot de passe requis
  */
 export const loginSchema = z.object({
-    email: z.email("Email invalide"),
-    password: z.string("Password is required")
+    email: z.email("Adresse e-mail invalide"),
+    password: z.string("Le mot de passe est obligatoire")
 })
 
 /**
@@ -23,9 +23,9 @@ export const loginSchema = z.object({
  * @property password - Mot de passe requis
  */
 export const registerSchema = z.object({
-    email: z.email("Email invalide"),
-    username: z.string("Username is required").min(3, "Le username est trop court").max(50, "Le username est trop long"),
-    password: z.string("Password is required")
+    email: z.email("Adresse e-mail invalide"),
+    username: z.string("Le nom d'utilisateur est obligatoire").min(3, "3 caractères minimum").max(50, "50 caractères maximum"),
+    password: z.string("Le mot de passe est obligatoire")
 })
 
 /** Type TypeScript inféré du schéma de connexion */

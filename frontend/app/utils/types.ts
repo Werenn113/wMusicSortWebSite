@@ -19,6 +19,8 @@ export type User = {
  * @property name - Nom de l'application musicale
  * @property isConnected - État de connexion de l'utilisateur
  * @property isCommingSoon - Indique si l'application est en développement
+ * @property isUnavailable - Indique si l'application ne fonctionne plus temporairement
+ * @property analysePath - Page d'analyse des playlists de l'application
  * @property onConnect - Callback optionnel pour la connexion
  * @property onDisconnect - Callback optionnel pour la déconnexion
  */
@@ -28,6 +30,8 @@ export type MusicApp = {
     name: string;
     isConnected: boolean;
     isCommingSoon: boolean;
+    isUnavailable?: boolean;
+    analysePath?: string;
     onConnect?: () => void;
     onDisconnect?: () => void;
 }
@@ -46,13 +50,19 @@ export type Category = {
 }
 
 /**
+ * Service musical dont l'app sait lire les playlists.
+ * La valeur est aussi le préfixe des routes de l'API (ex: /api/youtube/playlists).
+ */
+export type MusicProvider = 'spotify' | 'youtube'
+
+/**
  * Représente une playlist musicale.
  * 
  * @property id - Identifiant unique de la playlist
  * @property image - Tableau d'URLs des images de couverture
  * @property name - Nom de la playlist
  * @property owner - Utilisateur propriétaire de la playlist
- * @property tracksCount - Nombre de morceaux dans la playlist
+ * @property tracksCount - Nombre de morceaux dans la playlist (null si Spotify n'en donne pas l'accès)
  * @property url - URL de la playlist sur la plateforme musicale
  */
 export type Playlist = {
@@ -60,7 +70,7 @@ export type Playlist = {
     image: string[];
     name: string;
     owner: User;
-    tracksCount: number;
+    tracksCount: number | null;
     url: string
 }
 

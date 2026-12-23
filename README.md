@@ -127,11 +127,18 @@ SPOTIFY_CLIENT_ID=<votre-client-id>
 SPOTIFY_CLIENT_SECRET=<votre-client-secret>
 SPOTIFY_CALLBACK_URL=http://127.0.0.1:3333/spotify/callback
 
+# YouTube Music (facultatif)
+GOOGLE_CLIENT_ID=<votre-client-id-google>
+GOOGLE_CLIENT_SECRET=<votre-client-secret-google>
+GOOGLE_CALLBACK_URL=http://127.0.0.1:3333/youtube/callback
+
 # Google Gemini
 GEMINI_API_KEY=<votre-clé-api-gemini>
 ```
 
 Dans le [tableau de bord Spotify](https://developer.spotify.com/dashboard), déclarez exactement cette Redirect URI : `http://127.0.0.1:3333/spotify/callback` (Spotify n'accepte pas `localhost`).
+
+Pour YouTube Music, activez « YouTube Data API v3 » dans un projet [Google Cloud](https://console.cloud.google.com/), créez un client OAuth de type « Application Web » et déclarez cette URI de redirection : `http://127.0.0.1:3333/youtube/callback`.
 
 ### 4. Lancement du projet
 
@@ -190,6 +197,10 @@ Tous les endpoints nécessitent une authentification :
 - `POST /spotify/logout` - Déconnecter Spotify
 - `GET /spotify/playlists` - Récupérer les playlists de l'utilisateur
 - `GET /spotify/tracks/:playlistId` - Récupérer les morceaux d'une playlist
+
+### Intégration YouTube Music
+
+Mêmes endpoints que Spotify, avec le préfixe `/youtube` (`/youtube/link`, `/youtube/playlists`, etc.). L'accès est en lecture seule.
 
 ### Intelligence Artificielle
 

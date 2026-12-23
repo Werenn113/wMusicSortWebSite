@@ -38,23 +38,37 @@ const addCategory = () => {
 </script>
 
 <template>
-  <div class="flex gap-3 mb-3">
-    <input
-      v-model="newCategoryName"
-      @keyup.enter="addCategory"
-      type="text"
-      placeholder="Enter a category name"
-      :class="[
-        'flex-1 bg-slate-900 border rounded-lg px-2 py-2 focus:outline-none transition-all',
-        hasError
-          ? 'border-red-500 bg-red-900/20 focus:border-red-500'
-          : 'border-slate-600 focus:border-primary-500',
-        isShaking ? 'animate-shake' : '',
-      ]"
-    />
-    <UButton @click="addCategory" size="lg" class="px-6 cursor-pointer">
-      <UIcon name="i-lucide-plus" />
-      Add
-    </UButton>
-  </div>
+  <form @submit.prevent="addCategory">
+    <div class="flex gap-2">
+      <input
+        id="new-category"
+        v-model="newCategoryName"
+        type="text"
+        maxlength="255"
+        aria-label="Nouvelle catégorie"
+        placeholder="Rock, dimanche, soirée…"
+        autocomplete="off"
+        enterkeyhint="done"
+        :aria-invalid="hasError"
+        aria-describedby="new-category-error"
+        :class="[
+          'min-h-12 min-w-0 flex-1 rounded-xl border-2 px-4 text-base placeholder:text-muted',
+          hasError ? 'border-berry-600 bg-raised dark:border-pile-red' : 'border-ink bg-page',
+          isShaking ? 'animate-shake' : '',
+        ]"
+      />
+      <BrandButton type="submit" tone="yellow" icon="i-lucide-plus">
+        Ajouter
+      </BrandButton>
+    </div>
+    <p
+      id="new-category-error"
+      role="status"
+      class="text-sm font-semibold text-berry-700 dark:text-pile-red"
+    >
+      <span v-if="hasError" class="mt-1 block">
+        Tu as déjà cette catégorie.
+      </span>
+    </p>
+  </form>
 </template>

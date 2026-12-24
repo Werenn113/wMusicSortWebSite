@@ -108,7 +108,7 @@ PORT=3333
 HOST=127.0.0.1
 NODE_ENV=development
 APP_KEY=<générer-avec-node-ace-generate:key>
-SESSION_DRIVER=cookie
+SESSION_DRIVER=redis
 
 # Database
 DB_HOST=127.0.0.1
@@ -228,7 +228,7 @@ Collections disponibles :
 ## 🔐 Sécurité
 
 - Les mots de passe sont hachés avec Argon2
-- Les sessions sont sécurisées avec des cookies HTTP-only
+- Les sessions sont stockées dans Redis ; le navigateur ne garde que leur identifiant, dans un cookie HTTP-only
 - Les tokens OAuth Spotify sont stockés de manière sécurisée
 - CORS configuré pour autoriser uniquement le frontend
 - Middleware d'authentification sur toutes les routes sensibles

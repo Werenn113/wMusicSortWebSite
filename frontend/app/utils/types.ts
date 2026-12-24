@@ -95,6 +95,47 @@ export type Track = {
 
 
 /**
+ * Représente une playlist triée, à créer ou déjà créée dans YouTube Music.
+ * 
+ * @property name - Nom de la playlist
+ * @property tracks - Titres à y ranger, dans l'ordre
+ * @property id - Id donné par YouTube une fois la playlist créée
+ * @property url - Adresse de la playlist dans YouTube Music
+ * @property addedIds - Ids des titres déjà rangés
+ * @property refusedIds - Ids des titres que YouTube a refusés
+ */
+export type SortedPlaylist = {
+    name: string
+    tracks: { id: string; name: string }[]
+    id?: string
+    url?: string
+    addedIds: string[]
+    refusedIds: string[]
+}
+
+/**
+ * Représente la création des playlists d'un tri.
+ * 
+ * @property playlistName - Nom de la playlist triée
+ * @property playlists - Une playlist par catégorie
+ */
+export type PlaylistCreation = {
+    playlistName: string
+    playlists: SortedPlaylist[]
+}
+
+/**
+ * Limite quotidienne d'ajouts dans YouTube, commune à tous les utilisateurs.
+ * 
+ * @property remaining - Ajouts encore possibles aujourd'hui (une playlist ou un titre)
+ * @property resetAt - Date ISO de la remise à zéro
+ */
+export type YoutubeQuota = {
+    remaining: number
+    resetAt: string
+}
+
+/**
  * Représente une piste musicale classifiée par Gemini.
  * 
  * @remarks
@@ -110,4 +151,4 @@ export type GeminiClassifiedTrack = {
     title: string
     artists: string[]
     categories: Category[]
-}
+}

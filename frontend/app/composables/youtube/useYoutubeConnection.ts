@@ -17,11 +17,12 @@ export const useYoutubeConnection = () => {
      * Ouvre la popup de connexion Google et signale un échec éventuel une fois fermée.
      *
      * @param onConnected - Appelé une fois le compte relié
+     * @param canCreate - Demande aussi le droit de créer des playlists
      */
-    function youtubeConnection(onConnected: () => void) {
+    function youtubeConnection(onConnected: () => void, canCreate = false) {
         if (isConnecting.value) return
 
-        const popup = window.open('http://127.0.0.1:3333/youtube/link', 'youtube_oauth', 'width=600,height=800')
+        const popup = window.open(`http://127.0.0.1:3333/youtube/link${canCreate ? '?acces=creation' : ''}`, 'youtube_oauth', 'width=600,height=800')
 
         if (!popup) {
             toast.add({ title: 'Fenêtre bloquée', description: "Autorise les fenêtres pop-up pour ce site, puis réessaie.", color: 'error' })

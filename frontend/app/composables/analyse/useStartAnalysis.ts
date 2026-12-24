@@ -30,7 +30,8 @@ export const useStartAnalysis = () => {
 
     /** Indique si le résultat affiché correspond aux catégories actuelles */
     const isUpToDate = computed(() =>
-        analysedCategories.value.length === categories.value.length
+        analysedCategories.value.length > 0
+        && analysedCategories.value.length === categories.value.length
         && categories.value.every(({ name }) => analysedCategories.value.includes(name))
     )
 

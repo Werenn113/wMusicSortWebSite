@@ -152,7 +152,8 @@ useHead({
               <h3 class="font-display text-2xl">Vérifie le résultat</h3>
               <p class="mt-2">
                 L’IA peut se tromper. Elle te signale les titres sur lesquels elle
-                hésite, et tu changes leur catégorie en un clic.
+                hésite, tu changes leur catégorie en un clic, puis tu crées tes
+                playlists.
               </p>
             </div>
           </li>
@@ -171,7 +172,8 @@ useHead({
             {{ availableApps.map((app) => app.name).join(" et ") }}
           </h2>
           <p class="mt-5 max-w-lg text-lg">
-            wMusicSort lit tes playlists et ne les modifie jamais. Les titres et
+            wMusicSort peut créer de nouvelles playlists si tu le demandes, mais ne
+            modifie pas les tiennes. Les titres et
             les noms d’artistes sont envoyés à Google Gemini pour être triés.
           </p>
           <div class="mt-8">

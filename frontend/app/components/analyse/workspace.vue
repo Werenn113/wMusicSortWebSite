@@ -1,6 +1,7 @@
 <!--
-  Tri d'une playlist en trois étapes, commun à tous les services musicaux :
-  choisir une playlist, créer des catégories, vérifier le résultat.
+  Tri d'une playlist, commun à tous les services musicaux : choisir une playlist,
+  créer des catégories, vérifier le résultat, puis créer les playlists triées
+  (YouTube Music seulement).
   
   La playlist et l'étape sont dans l'adresse : le bouton retour du navigateur
   revient à l'étape précédente, et recharger la page garde la playlist.
@@ -26,16 +27,25 @@ const HEADINGS = [
     title: "Vérifie le résultat",
     description: "L’IA peut se tromper : change la catégorie des titres mal rangés.",
   },
+  {
+    title: "Crée tes playlists",
+    description: "Une playlist par catégorie, dans ton compte YouTube Music.",
+  },
 ];
+
+const STEPS = ["Playlist", "Catégories", "Résultat"];
+const steps = props.provider === "youtube" ? [...STEPS, "Création"] : STEPS;
 
 const route = useRoute();
 const router = useRouter();
 const toast = useToast();
 const { selectedTracks, setPlaylist, clearPlaylist } = useSelectedPlaylist();
-const { restoreCategories } = useCategoryManager();
+const { restoreCategories, getTrackCategory } = useCategoryManager();
 const { spotifyConnection } = useSpotifyLogin();
 const { youtubeConnection } = useYoutubeConnection();
 const analysis = useStartAnalysis();
+const playlistCreation = usePlaylistCreation();
+const { creation, isCreating, remainingCount } = playlistCreation;
 
 // La playlist gardée en mémoire peut venir d'un autre service
 clearPlaylist();
@@ -56,7 +66,9 @@ const {
 
 const playlistsError = computed(() => {
   if (!error.value) return null;
-  return error.value.data?.code === "reconnect_required" ? "reconnect" : "failed";
+  const code = error.value.data?.code;
+  if (code === "reconnect_required") return "reconnect";
+  return code === "quota_reached" ? "quota" : "failed";
 });
 
 /** Playlist de l'adresse, ou la dernière choisie quand on revient à la première étape */
@@ -73,15 +85,38 @@ const headingText = computed(() => {
   if (step.value === 3 && selectedTracks.value.every((track) => !track.categories?.length)) {
     return { title: "Rien n’est encore trié", description: "Tes catégories sont gardées." };
   }
+  if (step.value === 4 && creation.value) {
+    if (isCreating.value) {
+      return { title: "Création en cours", description: "Tes titres partent dans YouTube Music." };
+    }
+    return remainingCount.value === 0
+      ? { title: "Tes playlists sont prêtes", description: "Retrouve-les dans YouTube Music." }
+      : {
+          title: "Encore des titres à ranger",
+          description: `Tri de « ${creation.value.playlistName} ».`,
+        };
+  }
   return HEADINGS[step.value - 1]!;
 });
 
 const hasResult = computed(() => analysis.analysedCategories.value.length > 0);
+/** Des titres ont une catégorie, ou une création a déjà commencé */
+const canCreate = computed(
+  () =>
+    props.provider === "youtube" &&
+    (creation.value !== null ||
+      (hasResult.value &&
+        !analysis.isLoading.value &&
+        selectedTracks.value.some((track) => getTrackCategory(track.id, track.categories))))
+);
 const step = computed(() => {
+  // Une création inachevée s'affiche même si sa playlist n'est pas chargée
+  if (route.query.etape === "playlists" && canCreate.value) return 4;
   if (!playlist.value) return 1;
-  return route.query.etape === "resultat" && hasResult.value ? 3 : 2;
+  return route.query.etape && hasResult.value ? 3 : 2;
 });
 const reachableStep = computed(() => {
+  if (canCreate.value && (hasResult.value || step.value === 4)) return 4;
   if (hasResult.value) return 3;
   return playlist.value || lastPlaylistId.value ? 2 : 1;
 });
@@ -95,6 +130,7 @@ const goToStep = (target: number) => {
         : {
             playlist: playlistId.value ?? lastPlaylistId.value,
             ...(target === 3 && { etape: "resultat" }),
+            ...(target === 4 && { etape: "playlists" }),
           },
   });
 };
@@ -149,10 +185,16 @@ const reconnect = () => {
   connect(() => refresh());
 };
 
+/** Autorise la création ou relie à nouveau le compte, puis reprend */
+const connectAndCreate = () => {
+  youtubeConnection(() => playlistCreation.resumeCreation(), true);
+};
+
 const heading = useTemplateRef("heading");
 
 onMounted(() => {
   restoreCategories();
+  if (props.provider === "youtube") playlistCreation.restoreCreation();
   watch(
     () => playlist.value?.id,
     (id) => {
@@ -160,6 +202,12 @@ onMounted(() => {
     },
     { immediate: true }
   );
+  // Une création terminée ne concerne plus le prochain tri, et ses playlists sont à lister
+  watch(step, (_, previous) => {
+    if (previous !== 4 || !creation.value) return;
+    if (remainingCount.value === 0) playlistCreation.clearCreation();
+    refresh();
+  });
   // Chaque étape s'affiche depuis le haut, et son titre est lu par les lecteurs d'écran
   watch(
     step,
@@ -174,7 +222,7 @@ onMounted(() => {
 
 <template>
   <div class="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
-    <AnalyseStepper :current="step" :reachable="reachableStep" @go="goToStep" />
+    <AnalyseStepper :steps="steps" :current="step" :reachable="reachableStep" @go="goToStep" />
 
     <div class="mt-7 mb-6">
       <h1
@@ -189,8 +237,37 @@ onMounted(() => {
       </p>
     </div>
 
+    <!-- Création à finir, en dehors de sa propre étape -->
+    <div
+      v-if="step !== 4 && creation && remainingCount > 0"
+      class="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl border-2 border-ink bg-pile-sky p-4 text-ink sm:px-6"
+    >
+      <p class="min-w-60 flex-1 font-semibold">
+        {{ isCreating ? "Création en cours" : "Il reste des titres à ranger" }}
+        <span class="block font-normal">
+          « {{ creation.playlistName }} » : encore {{ formatTrackCount(remainingCount) }}.
+        </span>
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <BrandButton tone="yellow" @click="goToStep(4)">
+          {{ isCreating ? "Voir" : "Continuer" }}
+        </BrandButton>
+        <BrandButton v-if="!isCreating" tone="plain" @click="playlistCreation.clearCreation">
+          Oublier
+        </BrandButton>
+      </div>
+    </div>
+
+    <AnalysePlaylistCreator
+      v-if="step === 4"
+      :manager="playlistCreation"
+      :existing-names="playlists?.map(({ name }) => name) ?? []"
+      @connect="connectAndCreate"
+      @change="goToStep(1)"
+    />
+
     <AnalysePlaylistViewer
-      v-if="step === 1"
+      v-else-if="step === 1"
       :playlists="playlists ?? []"
       :selected-id="lastPlaylistId"
       :is-loading="status === 'pending' || status === 'idle'"
@@ -217,6 +294,8 @@ onMounted(() => {
       v-else-if="analysis.isLoading.value"
       :done="analysis.processedCount.value"
       :total="selectedTracks.length"
+      label="Progression du tri"
+      hint="L’IA avance par paquets de 50 titres."
       @stop="analysis.stopAnalysis"
     />
 
@@ -227,6 +306,7 @@ onMounted(() => {
       @retry="analysis.startAnalysis"
       @edit="goToStep(2)"
       @change="goToStep(1)"
+      @create="goToStep(4)"
     />
   </div>
 </template>

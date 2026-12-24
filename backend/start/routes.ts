@@ -73,7 +73,10 @@ router
 |--------------------------------------------------------------------------
 | YouTube Music Integration Routes
 |--------------------------------------------------------------------------
-| Mêmes routes que pour Spotify, avec les playlists du compte Google
+| Mêmes routes que pour Spotify, avec les playlists du compte Google, et :
+| - /quota : Donne le nombre d'ajouts encore possibles aujourd'hui
+| - POST /playlists : Crée une playlist privée
+| - POST /playlists/:playlistId/tracks : Range des morceaux dans une playlist
 */
 router
   .group(() => {
@@ -83,6 +86,9 @@ router
     router.post('/logout', [YoutubeController, 'logout'])
     router.get('/playlists', [YoutubeController, 'getUserPlaylists'])
     router.get('/tracks/:playlistId', [YoutubeController, 'getPlaylistTracks'])
+    router.get('/quota', [YoutubeController, 'getQuota'])
+    router.post('/playlists', [YoutubeController, 'createPlaylist'])
+    router.post('/playlists/:playlistId/tracks', [YoutubeController, 'addTracks'])
   })
   .prefix('/youtube')
   .use(middleware.auth())

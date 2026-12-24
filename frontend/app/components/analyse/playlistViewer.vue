@@ -20,7 +20,7 @@ const props = defineProps<{
   playlists: Playlist[];
   selectedId?: string;
   isLoading: boolean;
-  error: "reconnect" | "failed" | null;
+  error: "reconnect" | "quota" | "failed" | null;
 }>();
 
 const emit = defineEmits<{
@@ -49,6 +49,8 @@ const visiblePlaylists = computed(() => {
         {{
           error === "reconnect"
             ? "Ta connexion a expiré"
+            : error === "quota"
+            ? "YouTube ne répond plus pour aujourd’hui"
             : "Impossible de charger tes playlists"
         }}
       </p>
@@ -56,6 +58,8 @@ const visiblePlaylists = computed(() => {
         {{
           error === "reconnect"
             ? "Relie ton compte à nouveau, tu reviendras ici."
+            : error === "quota"
+            ? "La limite quotidienne est atteinte. Réessaie demain."
             : "Vérifie ta connexion internet, puis réessaie."
         }}
       </p>

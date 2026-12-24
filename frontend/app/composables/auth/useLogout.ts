@@ -23,6 +23,7 @@ export const useLogout = () => {
     const router = useRouter()
     const { clearCategories } = useCategoryManager()
     const { clearPlaylist } = useSelectedPlaylist()
+    const creation = useState<PlaylistCreation | null>('playlistCreation')
 
     /**
      * Gestionnaire du clic sur le bouton de déconnexion.
@@ -56,6 +57,8 @@ export const useLogout = () => {
     function leaveSession(title: string, description: string) {
         clearCategories()
         clearPlaylist()
+        // Celle qui est inachevée reste dans le navigateur, et ne revient qu'à cet utilisateur
+        creation.value = null
         clearNuxtData(['spotifyPlaylists', 'youtubePlaylists'])
 
         toast.add({ title, description, color: 'success' })

@@ -23,6 +23,7 @@
 - 🎧 **Intégration Spotify** : Connexion OAuth avec votre compte Spotify
 - 📚 **Gestion des playlists** : Visualisation de vos playlists et morceaux
 - 🤖 **Classification IA** : Analyse automatique des genres musicaux via Google Gemini
+- 🎶 **Création des playlists** : Une playlist par catégorie dans YouTube Music
 - 🎨 **Interface moderne** : UI réactive et intuitive avec Nuxt UI
 
 ---
@@ -131,6 +132,7 @@ SPOTIFY_CALLBACK_URL=http://127.0.0.1:3333/spotify/callback
 GOOGLE_CLIENT_ID=<votre-client-id-google>
 GOOGLE_CLIENT_SECRET=<votre-client-secret-google>
 GOOGLE_CALLBACK_URL=http://127.0.0.1:3333/youtube/callback
+YOUTUBE_DAILY_WRITES=
 
 # Google Gemini
 GEMINI_API_KEY=<votre-clé-api-gemini>
@@ -203,7 +205,13 @@ Tous les endpoints nécessitent une authentification :
 
 ### Intégration YouTube Music
 
-Mêmes endpoints que Spotify, avec le préfixe `/youtube` (`/youtube/link`, `/youtube/playlists`, etc.). L'accès est en lecture seule.
+Mêmes endpoints que Spotify, avec le préfixe `/youtube` (`/youtube/link`, `/youtube/playlists`, etc.). La connexion se fait en lecture seule ; `GET /youtube/link?acces=creation` demande en plus le droit de créer des playlists.
+
+- `GET /youtube/quota` - Nombre d'ajouts encore possibles aujourd'hui (`{ remaining, resetAt }`)
+- `POST /youtube/playlists` - Créer une playlist privée (body : `{ name }`)
+- `POST /youtube/playlists/:playlistId/tracks` - Ranger jusqu'à 10 morceaux dans une playlist (body : `{ trackIds }`)
+
+L'API YouTube accorde 10 000 unités par jour à l'application, tous utilisateurs réunis, et chaque playlist créée ou morceau ajouté en coûte 50. L'application s'arrête donc à 190 ajouts par jour, et la création reprend après la remise à zéro (minuit en Californie). Si Google relève votre quota, augmentez `YOUTUBE_DAILY_WRITES` dans `backend/.env`.
 
 ### Intelligence Artificielle
 

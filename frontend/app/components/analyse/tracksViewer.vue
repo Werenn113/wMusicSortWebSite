@@ -1,5 +1,5 @@
 <!--
-  Dernière étape du tri : les titres rangés dans leurs catégories.
+  Troisième étape du tri : les titres rangés dans leurs catégories.
   
   Consomme l'état global de useSelectedPlaylist.
   
@@ -11,6 +11,7 @@
   - retry : Émis pour relancer le tri
   - edit : Émis pour modifier les catégories
   - change : Émis pour choisir une autre playlist
+  - create : Émis pour créer les playlists
   
   Fonctionnalités :
   - Affichage en liste ou carte par carte
@@ -28,6 +29,7 @@ const emit = defineEmits<{
   retry: [];
   edit: [];
   change: [];
+  create: [];
 }>();
 
 const { selectedTracks, selectedPlaylistName } = useSelectedPlaylist();
@@ -297,6 +299,13 @@ const onCategoryChange = (trackId: string, event: Event) => {
     </section>
 
     <div class="flex flex-wrap gap-3">
+      <BrandButton
+        v-if="provider === 'youtube' && piles.some(({ name }) => name)"
+        class="max-sm:w-full"
+        @click="emit('create')"
+      >
+        Créer les playlists
+      </BrandButton>
       <BrandButton tone="plain" @click="emit('edit')">
         Modifier les catégories
       </BrandButton>

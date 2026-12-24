@@ -41,7 +41,7 @@ const disconnect = () => {
           {{
             musicApp.isConnected
               ? "Tes playlists sont prêtes à être triées."
-              : "Une fenêtre s’ouvre pour te connecter à ton compte. wMusicSort lit tes playlists et ne les modifie jamais."
+              : "Une fenêtre s’ouvre pour te connecter à ton compte. wMusicSort lit tes playlists, sans les modifier."
           }}
         </p>
       </div>

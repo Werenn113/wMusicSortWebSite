@@ -5,7 +5,8 @@ import { defineConfig, services } from '@adonisjs/ally'
  * Configuration d'Ally (OAuth Social Authentication)
  * Définit les providers OAuth disponibles et leurs paramètres
  * @module allyConfig
- * @description Configuration OAuth pour Google (YouTube Music, lecture seule)
+ * @description Configuration OAuth pour Google (YouTube Music, lecture seule :
+ * le droit de créer des playlists est demandé plus tard, dans youtube_controller.ts)
  * et pour Spotify avec scopes requis pour :
  * - Lecture des emails utilisateur
  * - Lecture des playlists privées et collaboratives

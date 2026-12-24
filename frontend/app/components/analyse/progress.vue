@@ -1,17 +1,21 @@
 <!--
-  Écran d'attente pendant que l'IA trie les titres.
+  Écran d'attente pendant que les titres sont triés, ou rangés dans des playlists.
   
   Props :
-  - done : Nombre de titres déjà triés
-  - total : Nombre de titres à trier
+  - done : Nombre de titres déjà traités
+  - total : Nombre de titres à traiter
+  - label : Nom de la progression, lu par les lecteurs d'écran
+  - hint : Explication affichée sous la barre
   
   Events :
-  - stop : Émis pour arrêter le tri
+  - stop : Émis pour arrêter
 -->
 <script setup lang="ts">
 const props = defineProps<{
   done: number;
   total: number;
+  label: string;
+  hint: string;
 }>();
 
 const emit = defineEmits<{
@@ -41,7 +45,7 @@ const percent = computed(() =>
     </p>
     <div
       role="progressbar"
-      aria-label="Progression du tri"
+      :aria-label="label"
       :aria-valuenow="percent"
       aria-valuemin="0"
       aria-valuemax="100"
@@ -53,7 +57,7 @@ const percent = computed(() =>
       ></div>
     </div>
     <p class="mx-auto mt-4 mb-6 max-w-md text-muted">
-      L’IA avance par paquets de 50 titres.
+      {{ hint }}
     </p>
     <BrandButton tone="plain" @click="emit('stop')">Arrêter</BrandButton>
   </section>

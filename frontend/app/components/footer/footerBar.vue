@@ -1,8 +1,16 @@
 <!--
   Composant du pied de page principal.
   
-  Affiche le nom de l'application, sa description et les liens de navigation.
+  Affiche le nom de l'application, sa description, les liens de navigation
+  et les auteurs du site.
 -->
+<script setup lang="ts">
+const authors = [
+  { role: "Créé par", name: "Werenn (Baptiste Marchand)" },
+  { role: "Idée des cartes :", name: "Katell Leroux" },
+];
+</script>
+
 <template>
   <footer class="on-dark bg-ink text-white">
     <div
@@ -27,6 +35,17 @@
           Confidentialité
         </NuxtLink>
       </nav>
+    </div>
+
+    <div class="mx-auto max-w-7xl px-4 pb-10 sm:px-6">
+      <dl
+        class="flex flex-col gap-x-10 gap-y-2 border-t-2 border-plum-700 pt-6 sm:flex-row sm:flex-wrap"
+      >
+        <div v-for="author in authors" :key="author.name" class="flex flex-wrap gap-x-2">
+          <dt class="text-plum-300">{{ author.role }}</dt>
+          <dd class="font-semibold">{{ author.name }}</dd>
+        </div>
+      </dl>
     </div>
   </footer>
 </template>

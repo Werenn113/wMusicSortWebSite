@@ -5,6 +5,7 @@
   
   Props :
   - to : Page vers laquelle naviguer
+  - external : Recharge entièrement la page en naviguant
   - tone : Couleur du bouton
   - size : Taille du bouton
   - icon : Icône affichée avant le texte
@@ -16,6 +17,7 @@
 const props = withDefaults(
   defineProps<{
     to?: string;
+    external?: boolean;
     tone?: "berry" | "yellow" | "plain" | "clear" | "danger";
     size?: "md" | "lg";
     icon?: string;
@@ -42,7 +44,7 @@ const classes = computed(() => [
 </script>
 
 <template>
-  <NuxtLink v-if="to" :to="to" :class="classes">
+  <NuxtLink v-if="to" :to="to" :external="external" :class="classes">
     <UIcon v-if="icon" :name="icon" class="size-5 shrink-0" />
     <slot />
   </NuxtLink>

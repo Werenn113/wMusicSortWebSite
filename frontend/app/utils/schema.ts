@@ -10,7 +10,7 @@ import z from "zod";
  */
 export const loginSchema = z.object({
     email: z.email("Adresse e-mail invalide"),
-    password: z.string("Le mot de passe est obligatoire")
+    password: z.string("Le mot de passe est obligatoire").min(1, "Le mot de passe est obligatoire")
 })
 
 /**

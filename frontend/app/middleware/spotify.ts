@@ -16,11 +16,11 @@
  * </script>
  * ```
  */
-export default defineNuxtRouteMiddleware(async () => {
+export default defineNuxtRouteMiddleware(async (to) => {
     const authStore = useAuthStore()
 
     if (!authStore.isAuthenticated) {
-        return navigateTo('/auth/login')
+        return navigateTo({ path: '/auth/login', query: { redirect: to.fullPath } })
     }
 
     // L'état Spotify n'est pas encore connu après un rechargement de la page
@@ -31,4 +31,4 @@ export default defineNuxtRouteMiddleware(async () => {
     if (!authStore.isSpotifyConnected) {
         return navigateTo('/dashboard')
     }
-})
+})

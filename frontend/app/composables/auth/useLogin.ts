@@ -22,7 +22,10 @@ import type { FormSubmitEvent } from "@nuxt/ui" // TODO : voir si on peut enleve
 export const useLogin = () => {
     const authStore = useAuthStore()
     const toast = useToast()
-    const router = useRouter()
+    const route = useRoute()
+
+    /** Indique que l'e-mail ou le mot de passe est incorrect */
+    const hasWrongCredentials = ref(false)
 
     /**
      * Objet réactif contenant les données du formulaire de connexion.
@@ -37,32 +40,37 @@ export const useLogin = () => {
      * Gestionnaire de soumission du formulaire de connexion.
      * 
      * Tente de connecter l'utilisateur via le store d'authentification,
-     * affiche une notification toast et redirige vers le dashboard en cas de succès.
+     * puis redirige vers la page demandée avant la connexion, ou vers les playlists.
+     * Sans compte musical relié, cette dernière renvoie au tableau de bord.
      * 
      * @param event - Événement de soumission contenant les données validées par le schéma Zod
      */
     async function onSubmit(event: FormSubmitEvent<LoginSchema>) {
+        hasWrongCredentials.value = false
+
         try {
             await authStore.login(event.data)
-
-            toast.add({
-                title: "Connexion réussie",
-                description: "Content de te revoir.",
-                color: 'success'
-            })
-
-            router.push('/dashboard')
         } catch (error) {
+            if ((error as { status?: number }).status === 400) {
+                hasWrongCredentials.value = true
+                return
+            }
             toast.add({
                 title: "Connexion impossible",
-                description: "E-mail ou mot de passe incorrect.",
+                description: "Le site ne répond pas. Réessaie dans un instant.",
                 color: 'error'
             })
+            return
         }
+
+        // Seule une page du site est acceptée comme destination
+        const redirect = route.query.redirect?.toString() ?? ''
+        await navigateTo(/^\/(?![/\\])/.test(redirect) ? redirect : '/youtube/analyse')
     }
 
     return {
         loginDatas,
+        hasWrongCredentials,
         onSubmit
     }
-}
+}

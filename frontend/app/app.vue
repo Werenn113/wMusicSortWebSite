@@ -23,7 +23,9 @@ useHead({
 </script>
 
 <template>
-  <UApp :locale="fr">
+  <!-- Notifications en haut : en bas, elles couvriraient les boutons sur mobile -->
+  <UApp :locale="fr" :toaster="{ position: 'top-right' }">
+    <NuxtLoadingIndicator color="#ffd02e" :height="4" />
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>

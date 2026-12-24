@@ -14,5 +14,5 @@ useHead({ title: "Trier Spotify" });
 </script>
 
 <template>
-  <AnalyseWorkspace provider="spotify" title="Spotify" />
+  <AnalyseWorkspace provider="spotify" />
 </template>

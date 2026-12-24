@@ -72,11 +72,9 @@ async function onSubmit(event: FormSubmitEvent<ProfileSchema>) {
       name="currentPassword"
       help="Demandé pour changer d’e-mail, car il sert à te connecter."
     >
-      <UInput
+      <BrandPasswordInput
         v-model="profileDatas.currentPassword"
-        type="password"
         autocomplete="current-password"
-        class="w-full"
       />
     </UFormField>
 

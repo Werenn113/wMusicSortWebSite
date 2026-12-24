@@ -12,7 +12,7 @@
         <p class="font-display text-4xl text-pile-pink sm:text-5xl">
           wMusicSort
         </p>
-        <p class="mt-2 text-plum-300">Tes playlists, rangées en piles.</p>
+        <p class="mt-2 text-plum-300">Tes playlists, rangées par catégorie.</p>
       </div>
 
       <nav aria-label="Pied de page" class="flex flex-wrap gap-x-6 font-semibold">

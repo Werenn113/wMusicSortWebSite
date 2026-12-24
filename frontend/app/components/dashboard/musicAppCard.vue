@@ -1,96 +1,85 @@
 <!--
-  Carte représentant une application musicale dans le dashboard.
-  
-  Affiche les informations d'une app musicale avec ses boutons d'action.
+  Carte d'une application musicale utilisable, dans le tableau de bord.
   
   Props :
   - musicApp : Données de l'application musicale
   
   Fonctionnalités :
-  - État de connexion (Connecté, Non connecté, Bientôt, indisponible)
-  - Boutons Connect/Déconnecter
-  - Lien vers la page d'analyse (si connecté)
-  - Version réduite pour les apps à venir et indisponibles
+  - Non reliée : explique ce qui va se passer et ouvre la connexion
+  - Reliée : mène au tri, avec une déconnexion à confirmer
 -->
 <script setup lang="ts">
 const props = defineProps<{
   musicApp: MusicApp;
 }>();
 
-const isUsable = computed(
-  () => !props.musicApp.isCommingSoon && !props.musicApp.isUnavailable
-);
+const isConfirming = ref(false);
 
-const status = computed(() => {
-  if (props.musicApp.isUnavailable) return "Temporairement indisponible";
-  if (props.musicApp.isConnected) return "Connecté";
-  if (props.musicApp.isCommingSoon) return "Bientôt";
-  return "Non connecté";
-});
-
-const handleConnect = () => {
-  props.musicApp.onConnect?.();
-};
-
-const handleDisconnect = () => {
+const disconnect = () => {
+  isConfirming.value = false;
   props.musicApp.onDisconnect?.();
 };
 </script>
 
 <template>
-  <!-- App utilisable -->
-  <div
-    v-if="isUsable"
-    class="panel flex flex-col overflow-hidden sm:flex-row sm:items-stretch"
-  >
+  <div class="panel flex flex-col overflow-hidden sm:flex-row sm:items-stretch">
     <div
-      class="flex items-center justify-center border-ink bg-pile-red py-8 text-ink max-sm:border-b-2 sm:w-52 sm:border-r-2"
+      class="flex items-center justify-center border-ink bg-pile-red py-6 text-ink max-sm:border-b-2 sm:w-52 sm:border-r-2"
     >
       <UIcon :name="musicApp.icon" class="size-20" />
     </div>
-    <div class="flex flex-1 flex-col gap-5 p-6 sm:justify-center">
+    <div class="flex min-w-0 flex-1 flex-col gap-5 p-5 sm:justify-center sm:p-7">
       <div>
-        <h3 class="font-display text-3xl leading-tight">{{ musicApp.name }}</h3>
-        <p class="mt-1 flex items-center gap-2">
-          <span
-            :class="[
-              'size-3 rounded-full border-2 border-ink',
-              musicApp.isConnected ? 'bg-pile-lime' : 'bg-page',
-            ]"
-          ></span>
-          {{ status }}
+        <h2 class="font-display text-3xl leading-tight">
+          {{
+            musicApp.isConnected
+              ? `${musicApp.name} est relié`
+              : `Relie ${musicApp.name}`
+          }}
+        </h2>
+        <p class="mt-2 text-muted">
+          {{
+            musicApp.isConnected
+              ? "Tes playlists sont prêtes à être triées."
+              : "Une fenêtre s’ouvre pour te connecter à ton compte. wMusicSort lit tes playlists et ne les modifie jamais."
+          }}
         </p>
       </div>
-      <div class="flex flex-wrap gap-3">
-        <template v-if="musicApp.isConnected">
-          <BrandButton v-if="musicApp.analysePath" :to="musicApp.analysePath">
-            Trier mes playlists
-          </BrandButton>
-          <BrandButton tone="plain" @click="handleDisconnect">
-            Déconnecter
-          </BrandButton>
-        </template>
-        <BrandButton v-else @click="handleConnect">Connecter</BrandButton>
+
+      <div v-if="!musicApp.isConnected">
+        <BrandButton
+          size="lg"
+          :loading="musicApp.isConnecting"
+          class="max-sm:w-full"
+          @click="musicApp.onConnect?.()"
+        >
+          {{ musicApp.isConnecting ? "Termine dans la fenêtre…" : "Relier mon compte" }}
+        </BrandButton>
+      </div>
+
+      <div v-else-if="isConfirming" role="group" aria-label="Déconnexion">
+        <p class="mb-3 font-semibold">
+          Déconnecter {{ musicApp.name }} ? Tu pourras le relier à nouveau.
+        </p>
+        <div class="flex flex-wrap gap-3">
+          <BrandButton tone="danger" @click="disconnect">Déconnecter</BrandButton>
+          <BrandButton tone="plain" @click="isConfirming = false">Annuler</BrandButton>
+        </div>
+      </div>
+
+      <div v-else class="flex flex-wrap items-center gap-3">
+        <BrandButton
+          v-if="musicApp.analysePath"
+          :to="musicApp.analysePath"
+          size="lg"
+          class="max-sm:w-full"
+        >
+          Trier mes playlists
+        </BrandButton>
+        <BrandButton tone="clear" class="max-sm:w-full" @click="isConfirming = true">
+          Déconnecter
+        </BrandButton>
       </div>
     </div>
-  </div>
-
-  <!-- App indisponible ou à venir -->
-  <div
-    v-else
-    class="flex min-h-18 flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border-2 border-plum-300 dark:border-raised px-4 py-3"
-  >
-    <UIcon :name="musicApp.icon" class="size-7 shrink-0 text-muted" />
-    <div class="min-w-0 flex-1">
-      <h3 class="font-bold">{{ musicApp.name }}</h3>
-      <p class="text-sm text-muted">{{ status }}</p>
-    </div>
-    <BrandButton
-      v-if="musicApp.isConnected"
-      tone="plain"
-      @click="handleDisconnect"
-    >
-      Déconnecter
-    </BrandButton>
   </div>
 </template>

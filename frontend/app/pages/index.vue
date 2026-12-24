@@ -4,7 +4,7 @@
   Présente wMusicSort et adapte ses boutons à l'état d'authentification.
   
   Fonctionnalités :
-  - Démonstration jouable du tri
+  - Exemple de playlist triée, avec deux jeux de catégories
   - Les trois étapes du tri
   - Services musicaux disponibles et à venir
   - Pré-rendu statique (SSG)
@@ -28,7 +28,7 @@ const exampleCategories = [
 ];
 
 useHead({
-  title: "Trie tes playlists comme un jeu de cartes",
+  title: "L’IA range tes playlists dans tes catégories",
 });
 </script>
 
@@ -37,17 +37,17 @@ useHead({
     <!-- Présentation -->
     <section class="on-dark border-b-2 border-ink bg-berry-600 text-white dark:bg-berry-700">
       <div
-        class="mx-auto grid max-w-7xl items-center gap-14 px-4 pt-12 pb-14 sm:px-6 lg:grid-cols-[1.25fr_1fr] lg:gap-10 lg:py-16"
+        class="mx-auto grid max-w-7xl grid-cols-1 items-center gap-14 px-4 pt-12 pb-14 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:gap-10 lg:py-16"
       >
         <div>
           <h1
-            class="max-w-3xl font-display text-[clamp(2.75rem,8vw,5.75rem)] leading-[0.98] text-balance"
+            class="max-w-3xl font-display text-[clamp(2.5rem,6.5vw,5rem)] leading-[0.98] text-balance"
           >
-            Trie tes playlists comme un jeu de cartes
+            L’IA range tes playlists dans tes catégories
           </h1>
           <p class="mt-6 max-w-xl text-lg text-pretty sm:text-xl">
-            Crée tes catégories et choisis une playlist. L’IA range chaque titre
-            dans une pile, et tu corriges les cartes mal placées.
+            Choisis une playlist et donne tes catégories&nbsp;: genres, humeurs, moments…
+            L’IA place chaque titre dans celle qui lui va le mieux.
           </p>
           <div class="mt-8 flex flex-wrap gap-3">
             <HomeCallToAction />
@@ -70,7 +70,7 @@ useHead({
         <h2
           class="font-display text-4xl leading-none sm:text-6xl dark:text-pile-yellow"
         >
-          Trois gestes et c’est trié
+          Trois étapes et c’est trié
         </h2>
 
         <ol class="mt-10 grid gap-5 md:grid-cols-3">
@@ -78,15 +78,17 @@ useHead({
             <div
               class="flex h-52 items-center justify-center border-b-2 border-ink bg-pile-sky"
             >
-              <BrandFace
-                v-for="(seed, position) in ['stack-2', 'stack-9', 'stack-4']"
-                :key="seed"
-                :seed="seed"
-                :class="[
-                  'w-28 rounded-2xl border-3 border-ink',
-                  ['-mr-10 -rotate-12', 'z-10 -translate-y-2', '-ml-10 rotate-12'][position],
-                ]"
-              />
+              <div class="grid grid-cols-4 gap-2">
+                <BrandFace
+                  v-for="position in 8"
+                  :key="position"
+                  :seed="`cover-${position}`"
+                  :class="[
+                    'w-14 rounded-xl border-2 border-ink',
+                    position === 3 ? 'ring-4 ring-pile-yellow' : '',
+                  ]"
+                />
+              </div>
             </div>
             <div class="p-6">
               <h3 class="font-display text-2xl">Choisis une playlist</h3>
@@ -113,7 +115,7 @@ useHead({
               </span>
             </div>
             <div class="p-6">
-              <h3 class="font-display text-2xl">Nomme tes piles</h3>
+              <h3 class="font-display text-2xl">Crée tes catégories</h3>
               <p class="mt-2">
                 Genres, humeurs, moments de la journée : une catégorie, c’est ce
                 que tu veux.
@@ -123,32 +125,34 @@ useHead({
 
           <li class="panel flex flex-col overflow-hidden">
             <div
-              class="flex h-52 items-end justify-center gap-4 border-b-2 border-ink bg-pile-lime px-6"
+              class="flex h-52 flex-col justify-center gap-2 border-b-2 border-ink bg-pile-lime px-6"
+              aria-hidden="true"
             >
               <div
-                v-for="(height, position) in [5, 3, 7]"
-                :key="position"
-                class="flex w-20 flex-col"
+                v-for="category in exampleCategories.slice(0, 3)"
+                :key="category.name"
+                class="flex items-center gap-3 rounded-xl border-2 border-ink bg-white p-1.5 text-ink"
               >
                 <BrandFace
-                  :seed="['pile-a', 'pile-f', 'pile-c'][position]!"
-                  class="w-full rounded-t-xl border-2 border-ink"
+                  :seed="`result-${category.name}`"
+                  class="size-9 rounded-lg border-2 border-ink"
                 />
-                <div
-                  v-for="layer in height"
-                  :key="layer"
+                <span class="h-2.5 flex-1 rounded-full bg-ink/20"></span>
+                <span
                   :class="[
-                    'h-2.5 border-x-2 border-b-2 border-ink',
-                    layer % 2 ? 'bg-white' : 'bg-pile-pink',
+                    'w-24 rounded-lg border-2 border-ink py-0.5 text-center text-sm font-bold',
+                    category.color,
                   ]"
-                ></div>
+                >
+                  {{ category.name }}
+                </span>
               </div>
             </div>
             <div class="p-6">
               <h3 class="font-display text-2xl">Vérifie le résultat</h3>
               <p class="mt-2">
-                Chaque titre affiche le degré de certitude de l’IA. Parcours les
-                piles et déplace ceux qui ne te vont pas.
+                L’IA peut se tromper. Elle te signale les titres sur lesquels elle
+                hésite, et tu changes leur catégorie en un clic.
               </p>
             </div>
           </li>

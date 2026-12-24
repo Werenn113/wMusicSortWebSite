@@ -23,7 +23,7 @@ export const useMusicApps = () => {
     const authStore = useAuthStore()
     const { spotifyConnection } = useSpotifyLogin()
     const { spotifyDisconnection } = useSpotifyLogout()
-    const { youtubeConnection, youtubeDisconnection } = useYoutubeConnection()
+    const { youtubeConnection, youtubeDisconnection, isConnecting: isYoutubeConnecting } = useYoutubeConnection()
 
     /**
      * Liste computed des applications musicales avec leur configuration.
@@ -47,7 +47,7 @@ export const useMusicApps = () => {
             isCommingSoon: false,
             isUnavailable: true, // À retirer quand l'accès à l'API Spotify est rétabli
             analysePath: '/spotify/analyse',
-            onConnect: spotifyConnection,
+            onConnect: () => spotifyConnection(() => navigateTo('/spotify/analyse')),
             onDisconnect: spotifyDisconnection
         },
         {
@@ -64,7 +64,9 @@ export const useMusicApps = () => {
             isConnected: authStore.isYoutubeConnected,
             isCommingSoon: false,
             analysePath: '/youtube/analyse',
-            onConnect: youtubeConnection,
+            isConnecting: isYoutubeConnecting.value,
+            // Le compte vient d'être relié : on passe directement au tri
+            onConnect: () => youtubeConnection(() => navigateTo('/youtube/analyse')),
             onDisconnect: youtubeDisconnection
         },
         {

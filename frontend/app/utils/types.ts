@@ -21,6 +21,7 @@ export type User = {
  * @property isCommingSoon - Indique si l'application est en développement
  * @property isUnavailable - Indique si l'application ne fonctionne plus temporairement
  * @property analysePath - Page d'analyse des playlists de l'application
+ * @property isConnecting - Indique si la fenêtre de connexion est ouverte
  * @property onConnect - Callback optionnel pour la connexion
  * @property onDisconnect - Callback optionnel pour la déconnexion
  */
@@ -32,6 +33,7 @@ export type MusicApp = {
     isCommingSoon: boolean;
     isUnavailable?: boolean;
     analysePath?: string;
+    isConnecting?: boolean;
     onConnect?: () => void;
     onDisconnect?: () => void;
 }
@@ -108,4 +110,4 @@ export type GeminiClassifiedTrack = {
     title: string
     artists: string[]
     categories: Category[]
-}
+}

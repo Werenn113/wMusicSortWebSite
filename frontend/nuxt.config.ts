@@ -20,7 +20,7 @@ export default defineNuxtConfig({
       htmlAttrs: { lang: 'fr' },
       titleTemplate: '%s · wMusicSort',
       meta: [
-        { name: 'description', content: 'Crée tes catégories, choisis une playlist, et l\'IA range chaque titre dans la bonne pile.' }
+        { name: 'description', content: 'Crée tes catégories, choisis une playlist, et l\'IA range chaque titre dans la bonne catégorie.' }
       ],
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }
@@ -80,4 +80,4 @@ export default defineNuxtConfig({
   imports: {
     dirs: ['composables/**']
   },
-})
+})

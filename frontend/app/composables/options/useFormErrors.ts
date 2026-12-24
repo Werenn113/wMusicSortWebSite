@@ -17,8 +17,11 @@ export const useFormErrors = <T extends object>() => {
     /** Messages des erreurs que seul le backend peut détecter */
     const messages: Record<string, string> = {
         currentPassword: 'Mot de passe incorrect',
-        email: 'Cette adresse e-mail est déjà utilisée ou invalide'
+        email: 'Adresse e-mail invalide'
     }
+
+    /** Message affiché quand l'e-mail appartient à un autre compte */
+    const EMAIL_TAKEN = 'Un compte utilise déjà cette adresse e-mail'
 
     /**
      * Affiche l'erreur sous le champ concerné, ou dans un toast si elle n'en vise aucun.
@@ -26,16 +29,19 @@ export const useFormErrors = <T extends object>() => {
      * @param error - Erreur levée par $fetch
      */
     function showError(error: unknown) {
-        const fields = ((error as { data?: ValidationErrors }).data?.errors ?? [])
-            .map(({ field }) => field)
-            .filter((field) => field in messages)
+        const errors = ((error as { data?: ValidationErrors }).data?.errors ?? [])
+            .filter(({ field }) => field in messages)
+            .map(({ field, rule }) => ({
+                name: field,
+                message: rule === 'database.unique' ? EMAIL_TAKEN : messages[field]!
+            }))
 
-        if (fields.length === 0) {
-            toast.add({ title: 'Erreur', description: 'La modification a échoué. Réessaie dans un instant.', color: 'error' })
+        if (errors.length === 0) {
+            toast.add({ title: 'Erreur', description: 'Rien n\'a été enregistré. Réessaie dans un instant.', color: 'error' })
             return
         }
 
-        form.value?.setErrors(fields.map((name) => ({ name, message: messages[name]! })))
+        form.value?.setErrors(errors)
     }
 
     return { form, showError }

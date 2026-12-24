@@ -9,14 +9,14 @@
   Fonctionnalités :
   - Formulaire email/username/password
   - Validation côté client (Zod)
-  - Notifications toast pour les erreurs
+  - Erreurs affichées sous le champ concerné
   - Lien vers la page de connexion
   
   Pas de validation à la perte du focus : un message qui disparaît au moment du
   clic déplacerait le bouton d'envoi, et le clic serait perdu.
 -->
 <script setup lang="ts">
-const { registerDatas, onSubmit } = useRegister();
+const { form, registerDatas, onSubmit } = useRegister();
 
 definePageMeta({
   middleware: "guest",
@@ -27,10 +27,11 @@ useHead({ title: "Inscription" });
 
 <template>
   <BrandAuthPanel
-    title="Entre dans la partie"
-    description="Crée un compte pour trier ta première playlist."
+    title="Crée ton compte"
+    description="Tu pourras ensuite trier ta première playlist."
   >
     <UForm
+      ref="form"
       v-slot="{ loading }"
       :schema="registerSchema"
       :validate-on="['input']"
@@ -47,7 +48,7 @@ useHead({ title: "Inscription" });
         />
       </UFormField>
 
-      <UFormField label="Nom d’utilisateur" name="username">
+      <UFormField label="Nom d’utilisateur" name="username" help="3 caractères minimum.">
         <UInput
           v-model="registerDatas.username"
           autocomplete="username"
@@ -55,21 +56,17 @@ useHead({ title: "Inscription" });
         />
       </UFormField>
 
-      <UFormField label="Mot de passe" name="password">
-        <UInput
+      <UFormField label="Mot de passe" name="password" help="6 caractères minimum.">
+        <BrandPasswordInput
           v-model="registerDatas.password"
-          type="password"
           autocomplete="new-password"
-          class="w-full"
         />
       </UFormField>
 
       <UFormField label="Confirme le mot de passe" name="confirmPassword">
-        <UInput
+        <BrandPasswordInput
           v-model="registerDatas.confirmPassword"
-          type="password"
           autocomplete="new-password"
-          class="w-full"
         />
       </UFormField>
 

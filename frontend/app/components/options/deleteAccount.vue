@@ -47,12 +47,10 @@ async function onSubmit(event: FormSubmitEvent<DeleteAccountSchema>) {
     @submit="onSubmit"
   >
     <UFormField label="Confirme avec ton mot de passe" name="currentPassword">
-      <UInput
+      <BrandPasswordInput
         v-model="accountDatas.currentPassword"
-        type="password"
         autocomplete="current-password"
         autofocus
-        class="w-full"
       />
     </UFormField>
 

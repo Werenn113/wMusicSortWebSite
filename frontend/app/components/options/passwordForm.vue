@@ -1,6 +1,7 @@
 <!--
   Formulaire de changement de mot de passe.
   
+  Les champs ne s'affichent qu'à la demande.
   Le backend déconnecte les autres appareils une fois le mot de passe changé.
   
   Pas de validation à la perte du focus : un message qui disparaît au moment du
@@ -13,18 +14,24 @@ const authStore = useAuthStore();
 const toast = useToast();
 const { form, showError } = useFormErrors<PasswordSchema>();
 
+const isEditing = ref(false);
 const passwordDatas = reactive<Partial<PasswordSchema>>({
   currentPassword: undefined,
   newPassword: undefined,
   confirmPassword: undefined,
 });
 
+function close() {
+  isEditing.value = false;
+  passwordDatas.currentPassword = undefined;
+  passwordDatas.newPassword = undefined;
+  passwordDatas.confirmPassword = undefined;
+}
+
 async function onSubmit(event: FormSubmitEvent<PasswordSchema>) {
   try {
     await authStore.updatePassword(event.data);
-    passwordDatas.currentPassword = undefined;
-    passwordDatas.newPassword = undefined;
-    passwordDatas.confirmPassword = undefined;
+    close();
     toast.add({
       title: "Mot de passe changé",
       description: "Tes autres appareils ont été déconnectés.",
@@ -37,7 +44,12 @@ async function onSubmit(event: FormSubmitEvent<PasswordSchema>) {
 </script>
 
 <template>
+  <BrandButton v-if="!isEditing" tone="plain" @click="isEditing = true">
+    Changer le mot de passe
+  </BrandButton>
+
   <UForm
+    v-else
     ref="form"
     v-slot="{ loading }"
     :schema="passwordSchema"
@@ -47,11 +59,9 @@ async function onSubmit(event: FormSubmitEvent<PasswordSchema>) {
     @submit="onSubmit"
   >
     <UFormField label="Mot de passe actuel" name="currentPassword">
-      <UInput
+      <BrandPasswordInput
         v-model="passwordDatas.currentPassword"
-        type="password"
         autocomplete="current-password"
-        class="w-full"
       />
     </UFormField>
 
@@ -60,25 +70,22 @@ async function onSubmit(event: FormSubmitEvent<PasswordSchema>) {
       name="newPassword"
       help="6 caractères minimum."
     >
-      <UInput
+      <BrandPasswordInput
         v-model="passwordDatas.newPassword"
-        type="password"
         autocomplete="new-password"
-        class="w-full"
       />
     </UFormField>
 
     <UFormField label="Confirme le nouveau mot de passe" name="confirmPassword">
-      <UInput
+      <BrandPasswordInput
         v-model="passwordDatas.confirmPassword"
-        type="password"
         autocomplete="new-password"
-        class="w-full"
       />
     </UFormField>
 
-    <BrandButton type="submit" :loading="loading">
-      Changer le mot de passe
-    </BrandButton>
+    <div class="flex flex-wrap gap-3">
+      <BrandButton type="submit" :loading="loading">Enregistrer</BrandButton>
+      <BrandButton tone="plain" @click="close">Annuler</BrandButton>
+    </div>
   </UForm>
 </template>

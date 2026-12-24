@@ -16,6 +16,7 @@ const { onClickLogoutButton } = useLogout();
 
 const dropdownItems = [
   [
+    { label: "Trier mes playlists", icon: "i-lucide-list-music", to: "/youtube/analyse" },
     { label: "Tableau de bord", icon: "i-lucide-layers", to: "/dashboard" },
     { label: "Options", icon: "i-lucide-settings", to: "/options" },
   ],

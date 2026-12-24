@@ -11,6 +11,9 @@
   - Validation côté client (Zod)
   - Notifications toast pour les erreurs
   - Lien vers la page de connexion
+  
+  Pas de validation à la perte du focus : un message qui disparaît au moment du
+  clic déplacerait le bouton d'envoi, et le clic serait perdu.
 -->
 <script setup lang="ts">
 const { registerDatas, onSubmit } = useRegister();
@@ -30,6 +33,7 @@ useHead({ title: "Inscription" });
     <UForm
       v-slot="{ loading }"
       :schema="registerSchema"
+      :validate-on="['input']"
       :state="registerDatas"
       class="space-y-5"
       @submit="onSubmit"
@@ -54,6 +58,15 @@ useHead({ title: "Inscription" });
       <UFormField label="Mot de passe" name="password">
         <UInput
           v-model="registerDatas.password"
+          type="password"
+          autocomplete="new-password"
+          class="w-full"
+        />
+      </UFormField>
+
+      <UFormField label="Confirme le mot de passe" name="confirmPassword">
+        <UInput
+          v-model="registerDatas.confirmPassword"
           type="password"
           autocomplete="new-password"
           class="w-full"

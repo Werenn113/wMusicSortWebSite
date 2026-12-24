@@ -22,7 +22,7 @@ import GeminiController from '#controllers/gemini_controller'
 |--------------------------------------------------------------------------
 | Routes pour la gestion de l'authentification des utilisateurs
 | - Routes publiques : inscription et connexion
-| - Routes protégées : déconnexion, suppression de compte, données utilisateur
+| - Routes protégées : déconnexion, suppression de compte, données utilisateur, mot de passe
 */
 router
   .group(() => {
@@ -34,8 +34,11 @@ router
     router
       .group(() => {
         router.post('/logout', [AuthController, 'logout'])
+        router.post('/logout_all', [AuthController, 'logoutAll'])
         router.delete('/delete_user', [AuthController, 'delete_user'])
         router.get('/user_data', [AuthController, 'userData'])
+        router.put('/user_data', [AuthController, 'updateUserData'])
+        router.put('/password', [AuthController, 'updatePassword'])
       })
       .use(middleware.auth())
   })

@@ -16,7 +16,7 @@
 const props = withDefaults(
   defineProps<{
     to?: string;
-    tone?: "berry" | "yellow" | "plain" | "clear";
+    tone?: "berry" | "yellow" | "plain" | "clear" | "danger";
     size?: "md" | "lg";
     icon?: string;
     type?: "button" | "submit";
@@ -30,6 +30,7 @@ const tones = {
   berry: "border-ink bg-berry-600 text-white hover:bg-berry-500",
   yellow: "border-ink bg-pile-yellow text-ink hover:bg-white",
   plain: "border-ink bg-raised text-content hover:bg-pile-yellow hover:text-ink",
+  danger: "border-ink bg-pile-red text-ink hover:bg-white",
   clear: "border-transparent text-content hover:bg-raised",
 };
 

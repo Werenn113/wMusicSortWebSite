@@ -31,7 +31,8 @@ export const useRegister = () => {
     const registerDatas = reactive<Partial<RegisterSchema>>({
         email: undefined,
         username: undefined,
-        password: undefined
+        password: undefined,
+        confirmPassword: undefined
     })
 
     /**

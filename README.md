@@ -184,8 +184,11 @@ Utilisez bien `127.0.0.1` et non `localhost`, sinon les requêtes vers l'API son
 #### Endpoints protégés
 
 - `GET /auth/user_data` - Récupérer les données de l'utilisateur
+- `PUT /auth/user_data` - Modifier son profil (body : `{ username, email, currentPassword }`, mot de passe requis seulement si l'email change)
+- `PUT /auth/password` - Changer de mot de passe et déconnecter ses autres appareils (body : `{ currentPassword, newPassword }`)
 - `POST /auth/logout` - Se déconnecter
-- `DELETE /auth/delete_user` - Supprimer son compte
+- `POST /auth/logout_all` - Se déconnecter de tous ses appareils
+- `DELETE /auth/delete_user` - Supprimer son compte (body : `{ currentPassword }`)
 
 ### Intégration Spotify
 

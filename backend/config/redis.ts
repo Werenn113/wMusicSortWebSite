@@ -1,4 +1,5 @@
 import env from '#start/env'
+import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/redis'
 import { InferConnections } from '@adonisjs/redis/types'
 
@@ -20,7 +21,8 @@ const redisConfig = defineConfig({
       host: env.get('REDIS_HOST'),
       port: env.get('REDIS_PORT'),
       password: env.get('REDIS_PASSWORD', ''),
-      db: 0,
+      // Les tests vident leur base Redis : ils ne doivent pas toucher à celle de dev
+      db: app.inTest ? 1 : 0,
       keyPrefix: '',
       retryStrategy(times) {
         return times > 10 ? null : times * 50

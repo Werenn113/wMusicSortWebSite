@@ -37,6 +37,7 @@ wMusicSortWebSite/
 ├── backend/          # API REST (AdonisJS v7)
 ├── frontend/         # Interface utilisateur (Nuxt 4)
 ├── bruno_test/       # Collection de tests API (Bruno)
+├── deploy/           # Mise en ligne sur un Raspberry Pi (Docker, HTTPS, sauvegardes)
 └── .dev/             # Scripts pour setup l'environnement de dev
 
 ```
@@ -101,7 +102,7 @@ Pour faire uniquement les vérifications, sans rien modifier : `npm run setup --
 
 ### 3. Variables d'environnement
 
-Au premier lancement, remplissez `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` et `GEMINI_API_KEY` dans `backend/.env`, puis relancez `npm run setup` : les migrations ne peuvent pas s'exécuter tant que ces variables sont vides.
+Au premier lancement, remplissez `GEMINI_API_KEY` dans `backend/.env`, puis relancez `npm run setup` : les migrations ne peuvent pas s'exécuter tant qu'elle est vide.
 
 ```env
 # Application
@@ -174,13 +175,20 @@ Utilisez bien `127.0.0.1` et non `localhost`, sinon les requêtes vers l'API son
 
 ---
 
+## 🌍 Mise en ligne
+
+Le site peut tourner gratuitement sur un Raspberry Pi, chez toi : [deploy/README.md](deploy/README.md)
+
+---
+
 ## 📚 Documentation API
 
 ### Authentification
 
 #### Endpoints publics
 
-- `POST /auth/register` - Créer un compte
+- `GET /auth/registration` - Savoir si l'inscription demande un code d'invitation (`{ inviteRequired }`)
+- `POST /auth/register` - Créer un compte (body : `{ username, email, password, inviteCode }`)
 - `POST /auth/login` - Se connecter
 
 #### Endpoints protégés
@@ -215,13 +223,21 @@ L'API YouTube accorde 10 000 unités par jour à l'application, tous utilisateur
 
 ### Intelligence Artificielle
 
-- `POST /ai/class` - Classer des morceaux dans des catégories avec Gemini (body : `{ tracks, categories }`)
+- `POST /ai/class` - Classer des morceaux dans des catégories avec Gemini (body : `{ tracks, categories }`, 50 morceaux au plus)
 
 ---
 
 ## 🧪 Tests
 
-Le projet inclut une collection de tests API avec Bruno :
+Les tests du backend utilisent de vrais PostgreSQL et Redis (ceux de `npm run dev`), et de faux services Google. Ils créent leur propre base, `wmusicsort_test`, et ne touchent pas à la vôtre :
+
+```bash
+npm test
+```
+
+GitHub les relance à chaque push sur `main` et `dev`, avec la vérification des types et les builds (`.github/workflows/ci.yml`).
+
+Le projet inclut aussi une collection de tests API avec Bruno :
 
 ```bash
 # Les tests sont disponibles dans le dossier bruno_test/
@@ -238,9 +254,13 @@ Collections disponibles :
 
 ## 🔐 Sécurité
 
-- Les mots de passe sont hachés avec Argon2
+- Les mots de passe sont hachés avec scrypt (8 caractères minimum)
 - Les sessions sont stockées dans Redis ; le navigateur ne garde que leur identifiant, dans un cookie HTTP-only
-- Les tokens OAuth Spotify sont stockés de manière sécurisée
+- Les tokens OAuth sont chiffrés en base avec `APP_KEY` ; ceux de Google sont révoqués à la déconnexion
+- Les requêtes sont limitées (`backend/start/limiter.ts`) : connexion, inscription, mot de passe, tri par l'IA et YouTube. Au-delà, la réponse est 429
+- Les appels à Gemini sont limités à 500 par jour pour tout le site (`GEMINI_DAILY_REQUESTS`)
+- L'inscription peut demander un code d'invitation (`INVITE_CODE`)
+- Les titres et leurs scores sont effacés après 30 jours sans nouveau tri, comme l'exige YouTube (`data_retention_service.ts`)
 - CORS configuré pour autoriser uniquement le frontend
 - Middleware d'authentification sur toutes les routes sensibles
 
@@ -267,6 +287,7 @@ npm run setup          # Configuration initiale du projet
 npm run dev            # Lancer backend + frontend en parallèle
 npm run dev:backend    # Lancer uniquement le backend
 npm run dev:frontend   # Lancer uniquement le frontend
+npm test               # Lancer les tests du backend
 npm run db:refresh     # Réinitialiser la base de données
 ```
 

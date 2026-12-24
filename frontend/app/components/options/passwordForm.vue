@@ -68,7 +68,7 @@ async function onSubmit(event: FormSubmitEvent<PasswordSchema>) {
     <UFormField
       label="Nouveau mot de passe"
       name="newPassword"
-      help="6 caractères minimum."
+      help="8 caractères minimum."
     >
       <BrandPasswordInput
         v-model="passwordDatas.newPassword"

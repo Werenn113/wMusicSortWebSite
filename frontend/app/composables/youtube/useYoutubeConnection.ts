@@ -22,7 +22,7 @@ export const useYoutubeConnection = () => {
     function youtubeConnection(onConnected: () => void, canCreate = false) {
         if (isConnecting.value) return
 
-        const popup = window.open(`http://127.0.0.1:3333/youtube/link${canCreate ? '?acces=creation' : ''}`, 'youtube_oauth', 'width=600,height=800')
+        const popup = window.open(`${BACKEND_URL}/youtube/link${canCreate ? '?acces=creation' : ''}`, 'youtube_oauth', 'width=600,height=800')
 
         if (!popup) {
             toast.add({ title: 'Fenêtre bloquée', description: "Autorise les fenêtres pop-up pour ce site, puis réessaie.", color: 'error' })

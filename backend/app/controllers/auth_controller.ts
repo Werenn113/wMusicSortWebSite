@@ -1,6 +1,9 @@
 import User from "#models/user";
 import { HttpContext } from "@adonisjs/core/http";
 import vine from "@vinejs/vine";
+import env from "#start/env";
+import youtubeApi from "#services/youtube_api_service";
+import { safeEqual } from "@adonisjs/core/helpers";
 import { destroyUserSessions } from "#services/user_sessions_service";
 
 /** Mot de passe actuel, demandé avant une action sensible */
@@ -12,7 +15,7 @@ const currentPasswordValidator = vine.compile(
 const profileValidator = vine.withMetaData<{ userId: number }>().compile(
     vine.object({
         username: vine.string().trim().minLength(3).maxLength(50),
-        email: vine.string().email().maxLength(254).unique(async (db, value, field) => {
+        email: vine.string().trim().toLowerCase().email().maxLength(254).unique(async (db, value, field) => {
             const user = await db.from('users')
                 .where('email', value)
                 .whereNot('id', field.meta.userId)
@@ -26,7 +29,7 @@ const profileValidator = vine.withMetaData<{ userId: number }>().compile(
 const passwordValidator = vine.compile(
     vine.object({
         currentPassword: vine.string(),
-        newPassword: vine.string().minLength(6)
+        newPassword: vine.string().minLength(8).maxLength(255)
     })
 )
 
@@ -45,13 +48,20 @@ export default class AuthController {
         const validator = vine.compile(
             vine.object({
                 username: vine.string().trim().minLength(3).maxLength(50),
-                email: vine.string().email().unique(async (db, value) => {
+                email: vine.string().trim().toLowerCase().email().maxLength(254).unique(async (db, value) => {
                     const user = await db.from('users').where('email', value).first()
                     return !user // returns true if email is available
                 }),
-                password: vine.string().minLength(6) // TODO: Change this
+                password: vine.string().minLength(8).maxLength(255)
             })
         )
+
+        const inviteCode = env.get('INVITE_CODE')
+        if (inviteCode && !safeEqual(String(request.input('inviteCode', '')).trim(), inviteCode)) {
+            return response.unprocessableEntity({
+                errors: [{ field: 'inviteCode', rule: 'inviteCode', message: "Code d'invitation incorrect" }]
+            })
+        }
 
         const payload = await request.validateUsing(validator)
         const user = await User.create(payload)
@@ -71,6 +81,15 @@ export default class AuthController {
     }
 
     /**
+     * Indique si l'inscription demande un code d'invitation
+     * @param {HttpContext} context - Contexte HTTP contenant response
+     * @returns {Promise<void>} JSON { inviteRequired: boolean }
+     */
+    async registration({ response }: HttpContext) {
+        return response.status(200).json({ inviteRequired: Boolean(env.get('INVITE_CODE')) })
+    }
+
+    /**
      * Authentifie un utilisateur existant avec email et mot de passe
      * @param {HttpContext} context - Contexte HTTP contenant request, response et auth
      * @returns {Promise<void>} JSON avec message de succès et données utilisateur
@@ -79,13 +98,13 @@ export default class AuthController {
     async login({ request, response, auth, session }: HttpContext) {
         const { email, password } = request.only(['email', 'password'])
         
-        if (!email || !password) {
+        if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
             return response.badRequest({
                 error: 'Email et mot de passe sont requis'
             })
         }
         
-        const user = await User.verifyCredentials(email, password)
+        const user = await User.verifyCredentials(email.trim().toLowerCase(), password)
         
         await auth.use('web').login(user)
         // Relie la session au compte, pour pouvoir déconnecter tous ses appareils
@@ -140,6 +159,9 @@ export default class AuthController {
         const user = auth.user!
         const { currentPassword } = await request.validateUsing(currentPasswordValidator)
         await user.validatePassword(currentPassword, 'currentPassword')
+
+        const youtubeAccount = await youtubeApi.findAccount(user.id)
+        if (youtubeAccount) await youtubeApi.disconnect(youtubeAccount)
 
         await user.delete()
 

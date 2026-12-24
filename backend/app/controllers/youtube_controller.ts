@@ -176,7 +176,7 @@ export default class YoutubeController {
       return response.notFound({ error: 'Aucun compte YouTube connecté' })
     }
 
-    await account.delete()
+    await youtubeApi.disconnect(account)
     return response.ok({ message: 'Compte YouTube déconnecté avec succès' })
   }
 

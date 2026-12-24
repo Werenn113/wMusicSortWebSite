@@ -17,7 +17,8 @@ export const useFormErrors = <T extends object>() => {
     /** Messages des erreurs que seul le backend peut détecter */
     const messages: Record<string, string> = {
         currentPassword: 'Mot de passe incorrect',
-        email: 'Adresse e-mail invalide'
+        email: 'Adresse e-mail invalide',
+        inviteCode: 'Code d\'invitation incorrect'
     }
 
     /** Message affiché quand l'e-mail appartient à un autre compte */
@@ -29,6 +30,11 @@ export const useFormErrors = <T extends object>() => {
      * @param error - Erreur levée par $fetch
      */
     function showError(error: unknown) {
+        if ((error as { status?: number }).status === 429) {
+            toast.add(TOO_MANY_ATTEMPTS)
+            return
+        }
+
         const errors = ((error as { data?: ValidationErrors }).data?.errors ?? [])
             .filter(({ field }) => field in messages)
             .map(({ field, rule }) => ({

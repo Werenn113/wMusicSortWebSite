@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:latest
+    image: postgres:19
     restart: always
     environment:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
@@ -11,13 +11,13 @@ services:
       # (les données vont dans /var/lib/postgresql/<version>/docker)
       - postgres19-data-local:/var/lib/postgresql
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
 
   redis:
     image: redis:alpine
     restart: always
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
 
 volumes:
   # Ancien volume Postgres 16, conservé pour pouvoir revenir en arrière

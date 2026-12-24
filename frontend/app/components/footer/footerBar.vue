@@ -23,6 +23,9 @@
         <NuxtLink to="/dashboard" class="py-3 hover:text-pile-yellow">
           Tableau de bord
         </NuxtLink>
+        <NuxtLink to="/confidentialite" class="py-3 hover:text-pile-yellow">
+          Confidentialité
+        </NuxtLink>
       </nav>
     </div>
   </footer>

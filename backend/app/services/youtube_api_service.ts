@@ -75,6 +75,33 @@ class YoutubeApiService {
   }
 
   /**
+   * Retire à l'app son accès au compte Google, puis efface le compte relié
+   * @param {ConnectedAccount} account - Compte YouTube relié
+   * @returns {Promise<void>}
+   */
+  async disconnect(account: ConnectedAccount): Promise<void> {
+    const token = account.refreshToken ?? account.accessToken
+    if (token) {
+      try {
+        const revokeResponse = await fetch('https://oauth2.googleapis.com/revoke', {
+          method: 'POST',
+          body: new URLSearchParams({ token }),
+          signal: AbortSignal.timeout(5000),
+        })
+        // 400 : l'accès avait déjà été retiré
+        if (!revokeResponse.ok && revokeResponse.status !== 400) {
+          throw new Error(`Revoke Error (${revokeResponse.status})`)
+        }
+      } catch (error) {
+        // Le compte est effacé même si Google ne répond pas
+        console.error('Accès Google non révoqué:', error)
+      }
+    }
+
+    await account.delete()
+  }
+
+  /**
    * Récupère toutes les pages d'une liste de l'API YouTube
    * @param {number} userId - ID de l'utilisateur
    * @param {string} resource - Ressource à lister (ex: 'playlists')
@@ -254,11 +281,28 @@ class YoutubeApiService {
     const isValid = account.expiresAt && account.expiresAt > DateTime.now().plus({ seconds: 60 })
     if (isValid && account.accessToken) return account.accessToken
 
+    return this.refreshToken(account)
+  }
+
+  /**
+   * Demande à Google un nouveau token d'accès
+   * Efface le compte relié si l'utilisateur a retiré son accès
+   * @param {ConnectedAccount} account - Compte YouTube relié
+   * @returns {Promise<string>} Nouveau token d'accès
+   * @throws {YoutubeError} Si le compte n'est plus connecté
+   */
+  async refreshToken(account: ConnectedAccount): Promise<string> {
+    // Illisible si APP_KEY a changé
+    if (!account.refreshToken) {
+      await account.delete()
+      throw new YoutubeError('La connexion à YouTube a expiré', 'reconnect_required')
+    }
+
     const refreshResponse = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
       body: new URLSearchParams({
         grant_type: 'refresh_token',
-        refresh_token: account.refreshToken!,
+        refresh_token: account.refreshToken,
         client_id: env.get('GOOGLE_CLIENT_ID', ''),
         client_secret: env.get('GOOGLE_CLIENT_SECRET', ''),
       }),

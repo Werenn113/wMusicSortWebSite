@@ -51,8 +51,13 @@ export const useLogin = () => {
         try {
             await authStore.login(event.data)
         } catch (error) {
-            if ((error as { status?: number }).status === 400) {
+            const status = (error as { status?: number }).status
+            if (status === 400) {
                 hasWrongCredentials.value = true
+                return
+            }
+            if (status === 429) {
+                toast.add(TOO_MANY_ATTEMPTS)
                 return
             }
             toast.add({
@@ -73,4 +78,4 @@ export const useLogin = () => {
         hasWrongCredentials,
         onSubmit
     }
-}
+}

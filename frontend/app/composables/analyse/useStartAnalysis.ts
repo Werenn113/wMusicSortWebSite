@@ -1,8 +1,15 @@
 /** Nombre de titres envoyés par requête, égal à la taille d'un lot côté backend */
 const BATCH_SIZE = 50
 
-/** Raison d'un tri incomplet : IA surchargée, session expirée, arrêt demandé, ou autre */
-export type AnalysisError = 'busy' | 'session' | 'stopped' | 'failed'
+/** Raison d'un tri incomplet : IA surchargée, limite de tris atteinte, session expirée, arrêt demandé, ou autre */
+export type AnalysisError = 'busy' | 'limit' | 'session' | 'stopped' | 'failed'
+
+/** Statuts HTTP du backend, traduits en raison à afficher */
+const ERRORS_BY_STATUS: Record<number, AnalysisError> = {
+    401: 'session',
+    429: 'limit',
+    503: 'busy'
+}
 
 /**
  * Composable gérant l'analyse de la playlist sélectionnée par l'IA.
@@ -104,7 +111,7 @@ export const useStartAnalysis = () => {
 
             // Les lots déjà classés sont gardés en base : relancer ne reprend que le reste
             const status = (reason as { status?: number }).status
-            error.value = status === 503 ? 'busy' : status === 401 ? 'session' : 'failed'
+            error.value = ERRORS_BY_STATUS[status ?? 0] ?? 'failed'
         } finally {
             if (controller === current) {
                 controller = null

@@ -38,7 +38,7 @@ export const useSpotifyLogin = () => {
     async function spotifyConnection(onConnected: () => void) {
         if (isConnecting.value) return
 
-        const popup = window.open('http://127.0.0.1:3333/spotify/link', 'spotify_oauth', 'width=600,height=800')
+        const popup = window.open(`${BACKEND_URL}/spotify/link`, 'spotify_oauth', 'width=600,height=800')
 
         if (!popup) {
             toast.add({ title: 'Fenêtre bloquée', description: "Autorise les fenêtres pop-up pour ce site, puis réessaie.", color: 'error' })
@@ -66,4 +66,4 @@ export const useSpotifyLogin = () => {
         isConnecting,
         spotifyConnection
     }
-}
+}

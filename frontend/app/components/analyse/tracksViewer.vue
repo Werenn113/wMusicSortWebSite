@@ -44,6 +44,7 @@ const views = [
 
 const ERRORS = {
   busy: "L’IA est surchargée. Réessaie dans quelques minutes.",
+  limit: "Tu as atteint la limite de tris pour l’instant. Réessaie plus tard, ce qui est déjà trié est gardé.",
   session: "Ta session a expiré. Reconnecte-toi, puis relance le tri.",
   stopped: "Tu as arrêté le tri.",
   failed: "Le tri s’est interrompu.",

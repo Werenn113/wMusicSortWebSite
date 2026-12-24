@@ -32,7 +32,8 @@ export const useRegister = () => {
         email: undefined,
         username: undefined,
         password: undefined,
-        confirmPassword: undefined
+        confirmPassword: undefined,
+        inviteCode: undefined
     })
 
     /**
@@ -58,4 +59,4 @@ export const useRegister = () => {
         registerDatas,
         onSubmit
     }
-}
+}

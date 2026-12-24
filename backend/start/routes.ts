@@ -9,36 +9,42 @@
 
 import router from '@adonisjs/core/services/router'
 import { middleware } from './kernel.js'
+import { throttleAi, throttleGuests, throttleLogin, throttlePassword, throttleYoutube } from './limiter.js'
 
 // Controllers
 import AuthController from '#controllers/auth_controller'
 import SpotifyController from '#controllers/spotify_controller'
 import YoutubeController from '#controllers/youtube_controller'
 import GeminiController from '#controllers/gemini_controller'
+import HealthController from '#controllers/health_controller'
+
+// Interrogée par Docker, pour savoir si le backend fonctionne
+router.get('/health', [HealthController, 'check'])
 
 /*
 |--------------------------------------------------------------------------
 | Authentication Routes
 |--------------------------------------------------------------------------
 | Routes pour la gestion de l'authentification des utilisateurs
-| - Routes publiques : inscription et connexion
+| - Routes publiques : inscription (avec code d'invitation si INVITE_CODE est rempli) et connexion
 | - Routes protégées : déconnexion, suppression de compte, données utilisateur, mot de passe
 */
 router
   .group(() => {
     // Public routes
-    router.post('/register', [AuthController, 'register'])
-    router.post('/login', [AuthController, 'login'])
+    router.get('/registration', [AuthController, 'registration'])
+    router.post('/register', [AuthController, 'register']).use(throttleGuests)
+    router.post('/login', [AuthController, 'login']).use([throttleGuests, throttleLogin])
 
     // Protected routes
     router
       .group(() => {
         router.post('/logout', [AuthController, 'logout'])
         router.post('/logout_all', [AuthController, 'logoutAll'])
-        router.delete('/delete_user', [AuthController, 'delete_user'])
+        router.delete('/delete_user', [AuthController, 'delete_user']).use(throttlePassword)
         router.get('/user_data', [AuthController, 'userData'])
-        router.put('/user_data', [AuthController, 'updateUserData'])
-        router.put('/password', [AuthController, 'updatePassword'])
+        router.put('/user_data', [AuthController, 'updateUserData']).use(throttlePassword)
+        router.put('/password', [AuthController, 'updatePassword']).use(throttlePassword)
       })
       .use(middleware.auth())
   })
@@ -84,11 +90,11 @@ router
     router.get('/callback', [YoutubeController, 'callback'])
     router.get('/status', [YoutubeController, 'status'])
     router.post('/logout', [YoutubeController, 'logout'])
-    router.get('/playlists', [YoutubeController, 'getUserPlaylists'])
-    router.get('/tracks/:playlistId', [YoutubeController, 'getPlaylistTracks'])
+    router.get('/playlists', [YoutubeController, 'getUserPlaylists']).use(throttleYoutube)
+    router.get('/tracks/:playlistId', [YoutubeController, 'getPlaylistTracks']).use(throttleYoutube)
     router.get('/quota', [YoutubeController, 'getQuota'])
-    router.post('/playlists', [YoutubeController, 'createPlaylist'])
-    router.post('/playlists/:playlistId/tracks', [YoutubeController, 'addTracks'])
+    router.post('/playlists', [YoutubeController, 'createPlaylist']).use(throttleYoutube)
+    router.post('/playlists/:playlistId/tracks', [YoutubeController, 'addTracks']).use(throttleYoutube)
   })
   .prefix('/youtube')
   .use(middleware.auth())
@@ -98,12 +104,11 @@ router
 | AI Routes
 |--------------------------------------------------------------------------
 | Routes pour l'intégration avec l'API Google Gemini AI
-| - /test : Route de test pour vérifier la connexion à l'API
-|   Accepte un prompt personnalisé dans le body: { "prompt": "votre question" }
+| - /class : Classe des morceaux dans des catégories, 50 au plus par requête
 */
 router
   .group(() => {
-    router.post('/class', [GeminiController, 'classTracks'])
+    router.post('/class', [GeminiController, 'classTracks']).use(throttleAi)
   })
   .prefix('/ai')
   .use(middleware.auth())

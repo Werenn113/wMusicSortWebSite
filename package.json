@@ -6,7 +6,8 @@
         "db:refresh": "cd backend && node ace migration:fresh",
         "dev:backend": "cd backend && npm run dev",
         "dev:frontend": "cd frontend && npm run dev",
-        "dev": "node .dev/dev.mjs"
+        "dev": "node .dev/dev.mjs",
+        "test": "cd backend && npm test"
     },
     "devDependencies": {
         "@iconify-json/lucide": "^1.2.165",

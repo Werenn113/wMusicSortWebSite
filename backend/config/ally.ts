@@ -24,9 +24,9 @@ const allyConfig = defineConfig({
     scopes: ['openid', 'userinfo.email', 'https://www.googleapis.com/auth/youtube.readonly']
   }),
   spotify: services.spotify({
-    clientId: env.get('SPOTIFY_CLIENT_ID'),
-    clientSecret: env.get('SPOTIFY_CLIENT_SECRET'),
-    callbackUrl: env.get('SPOTIFY_CALLBACK_URL'),
+    clientId: env.get('SPOTIFY_CLIENT_ID', ''),
+    clientSecret: env.get('SPOTIFY_CLIENT_SECRET', ''),
+    callbackUrl: env.get('SPOTIFY_CALLBACK_URL', 'http://127.0.0.1:3333/spotify/callback'),
     scopes: [
       'user-read-email', 
       'playlist-read-private', 

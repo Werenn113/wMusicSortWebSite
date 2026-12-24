@@ -20,14 +20,16 @@ export const loginSchema = z.object({
  * 
  * @property email - Adresse email valide
  * @property username - Nom d'utilisateur (3-50 caractères)
- * @property password - Mot de passe (6 caractères minimum)
+ * @property password - Mot de passe (8 caractères minimum)
  * @property confirmPassword - Même mot de passe, saisi une deuxième fois
+ * @property inviteCode - Code d'invitation, vérifié par le backend s'il en demande un
  */
 export const registerSchema = z.object({
     email: z.email("Adresse e-mail invalide"),
     username: z.string("Le nom d'utilisateur est obligatoire").min(3, "3 caractères minimum").max(50, "50 caractères maximum"),
-    password: z.string("Le mot de passe est obligatoire").min(6, "6 caractères minimum"),
-    confirmPassword: z.string("Confirme ton mot de passe")
+    password: z.string("Le mot de passe est obligatoire").min(8, "8 caractères minimum"),
+    confirmPassword: z.string("Confirme ton mot de passe"),
+    inviteCode: z.string().optional()
 }).refine((datas) => datas.password === datas.confirmPassword, {
     message: "Les deux mots de passe sont différents",
     path: ["confirmPassword"]
@@ -50,12 +52,12 @@ export const profileSchema = z.object({
  * Schéma de validation Zod pour le changement de mot de passe.
  * 
  * @property currentPassword - Mot de passe actuel
- * @property newPassword - Nouveau mot de passe (6 caractères minimum)
+ * @property newPassword - Nouveau mot de passe (8 caractères minimum)
  * @property confirmPassword - Nouveau mot de passe, saisi une deuxième fois
  */
 export const passwordSchema = z.object({
     currentPassword: z.string("Le mot de passe actuel est obligatoire").min(1, "Le mot de passe actuel est obligatoire"),
-    newPassword: z.string("Le nouveau mot de passe est obligatoire").min(6, "6 caractères minimum"),
+    newPassword: z.string("Le nouveau mot de passe est obligatoire").min(8, "8 caractères minimum"),
     confirmPassword: z.string("Confirme ton nouveau mot de passe")
 }).refine((datas) => datas.newPassword === datas.confirmPassword, {
     message: "Les deux mots de passe sont différents",

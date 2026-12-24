@@ -10,6 +10,7 @@
   - Formulaire email/username/password
   - Validation côté client (Zod)
   - Erreurs affichées sous le champ concerné
+  - Code d'invitation, si le backend en demande un
   - Lien vers la page de connexion
   
   Pas de validation à la perte du focus : un message qui disparaît au moment du
@@ -23,6 +24,10 @@ definePageMeta({
 });
 
 useHead({ title: "Inscription" });
+
+const { data: registration } = await useFetch<{ inviteRequired: boolean }>(
+  "/api/auth/registration"
+);
 </script>
 
 <template>
@@ -56,7 +61,7 @@ useHead({ title: "Inscription" });
         />
       </UFormField>
 
-      <UFormField label="Mot de passe" name="password" help="6 caractères minimum.">
+      <UFormField label="Mot de passe" name="password" help="8 caractères minimum.">
         <BrandPasswordInput
           v-model="registerDatas.password"
           autocomplete="new-password"
@@ -70,12 +75,30 @@ useHead({ title: "Inscription" });
         />
       </UFormField>
 
+      <UFormField
+        v-if="registration?.inviteRequired"
+        label="Code d’invitation"
+        name="inviteCode"
+        help="Demande-le à la personne qui t’a parlé du site."
+      >
+        <UInput
+          v-model="registerDatas.inviteCode"
+          autocomplete="off"
+          class="w-full"
+        />
+      </UFormField>
+
       <BrandButton type="submit" size="lg" :loading="loading" class="w-full">
         Créer mon compte
       </BrandButton>
     </UForm>
 
     <template #footer>
+      <p>
+        En créant un compte, tu acceptes la
+        <NuxtLink to="/confidentialite" class="underline underline-offset-4">
+          politique de confidentialité</NuxtLink>.
+      </p>
       Déjà un compte ?
       <NuxtLink
         to="/auth/login"

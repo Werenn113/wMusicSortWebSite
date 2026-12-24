@@ -1,4 +1,8 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+
+/** Adresse du backend vue par le serveur Nuxt, fixée au moment du build */
+const backendUrl = process.env.BACKEND_URL || 'http://127.0.0.1:3333'
+
 export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
@@ -28,6 +32,14 @@ export default defineNuxtConfig({
     }
   },
 
+  // Affichés dans la page de confidentialité, et fixés au moment du build
+  runtimeConfig: {
+    public: {
+      contactEmail: process.env.CONTACT_EMAIL || '',
+      hostingProvider: process.env.HOSTING_PROVIDER || ''
+    }
+  },
+
   css: ['~/assets/css/main.css'],
 
   // Thème choisi dans l'en-tête, gardé dans le navigateur. Sombre à la première visite.
@@ -46,9 +58,10 @@ export default defineNuxtConfig({
 
   routeRules: {
     '/': { prerender: true },
-    '/api/**': {  // remplace /api par ça :
+    // En ligne, Caddy envoie déjà /api au backend : ce relais sert au rendu côté serveur
+    '/api/**': {
       proxy: {
-        to: 'http://127.0.0.1:3333/**',
+        to: `${backendUrl}/**`,
         cookieDomainRewrite: '',
         cookiePathRewrite: '/'
       }
@@ -58,7 +71,7 @@ export default defineNuxtConfig({
   nitro: {
     devProxy: {
       '/api': {
-        target: 'http://127.0.0.1:3333',
+        target: backendUrl,
         changeOrigin: false,
         cookieDomainRewrite: '',
         prependPath: false
@@ -80,4 +93,4 @@ export default defineNuxtConfig({
   imports: {
     dirs: ['composables/**']
   },
-})
+})

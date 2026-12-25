@@ -1,69 +1,36 @@
-# 🗺️ Roadmap : Spotify AI Sorter
+# 🗺️ Roadmap : wMusicSort
 
-**Projet :** Classificateur de Playlist via IA
-**Stack :** AdonisJS (Backend) + Nuxt 3 (Frontend)
-**APIs :** Spotify Web API + Google Gemini API
+**Objectif :** donner une raison de revenir chaque semaine. Aujourd'hui, on trie une fois et on repart.
 
 ---
 
-## 📅 Phase 1 : Configuration & Socle
-- [X] **Spotify Dev** : Créer l'app sur le dashboard, récupérer `CLIENT_ID` et `CLIENT_SECRET`.
-- [X] **Google AI** : Récupérer la clé API Gemini.
-- [X] **Setup Backend** : Initialiser le projet AdonisJS (`npm init adonisjs@latest api-spotify`).
-- [X] **Setup Frontend** : Initialiser le projet Nuxt (`npx nuxi@latest init client-spotify`).
-- [X] **Git** : Initialiser le repository et faire le premier commit.
+## 🎯 Priorités
 
-## 🔐 Phase 2 : Authentification (AdonisJS)
-- [X] Installer le package `@adonisjs/ally`.
-- [X] Configurer `config/ally.ts` avec les crédentials Spotify.
-- [X] Définir les scopes :
-    - `user-library-read`
-    - `playlist-read-private`
-    - `playlist-modify-public`
-    - `playlist-modify-private`
-- [X] Créer la route `GET /auth/spotify/redirect`.
-- [X] Créer la route `GET /auth/spotify/callback`.
-- [X] Gérer la persistance du Token (Cookie sécurisé ou Base de données).
+### 1. Ranger les nouveautés
+- [ ] Repérer les titres ajoutés ou likés depuis le dernier tri.
+- [ ] Les ranger dans les playlists déjà créées.
 
-## 🎵 Phase 3 : Service Spotify (Backend)
-- [X] Créer `app/services/SpotifyService.ts`.
-- [X] Implémenter `getUserPlaylists(token)` : Récupérer la liste des playlists.
-- [X] Implémenter `getPlaylistTracks(token, playlistId)` : Récupérer les morceaux.
-- [X] **Important** : Nettoyer la donnée (garder uniquement : ID, Artiste, Titre) pour alléger le payload vers l'IA.
+> Quelques titres par semaine passent largement sous la limite de YouTube.
 
-## 🧠 Phase 4 : Intelligence Artificielle (Backend)
-- [X] Installer le SDK Google Generative AI (`npm install @google/generative-ai`).
-- [X] Créer `app/services/GeminiService.ts`.
-- [ ] Définir le Prompt système (contexte + format JSON strict attendu).
-- [ ] Implémenter le système de **Batching** (paquets de 50 morceaux max pour éviter le timeout).
-- [ ] Implémenter le parsing de la réponse JSON de Gemini.
+### 2. Apprendre des corrections
+- [ ] Enregistrer les titres déplacés à la main (par exemple de « Rock » à « Soirée »).
+- [ ] Faire utiliser ces corrections par l'IA pour les tris suivants.
 
-## 💾 Phase 5 : Création des Playlists (Backend)
-- [ ] Dans `SpotifyService`, ajouter `createPlaylist(token, userId, name)`.
-- [ ] Ajouter `addTracksToPlaylist(token, playlistId, trackUris)`.
-- [ ] Créer le contrôleur final qui orchestre tout :
-    1. Reçoit les genres désirés.
-    2. Interroge Gemini.
-    3. Crée les playlists sur Spotify.
-
-## 🎨 Phase 6 : Interface Utilisateur (Nuxt)
-- [ ] **Page Login** : Bouton de redirection vers le backend.
-- [ ] **Middleware** : Gérer le retour du login et stocker l'état "connecté".
-- [ ] **Dashboard** :
-    - [ ] Afficher les playlists de l'user.
-    - [ ] Input pour saisir les genres (tags).
-    - [ ] Bouton d'action "Trier ma musique".
-- [ ] **UX** : Ajouter un loader/spinner (l'opération IA peut être longue).
-- [ ] **Page Résultat** : Afficher les liens vers les nouvelles playlists créées.
+### 3. Trier en swipant
+- [ ] Repérer les titres où l'IA hésite.
+- [ ] Les valider d'un geste, comme un jeu, à partir de la vue « Cartes » existante.
 
 ---
 
-## 🔄 Flux de données (Rappel)
+## 💡 Ensuite
 
-| Source | Action | Destination |
-| :--- | :--- | :--- |
-| **Nuxt** | Auth Request | **Adonis** |
-| **Adonis** | Fetch Tracks | **Spotify** |
-| **Adonis** | Classify (Batch) | **Gemini** |
-| **Gemini** | JSON Response | **Adonis** |
-| **Adonis** | Create Playlist | **Spotify** |
+- [ ] **Playlist sur demande** : « 1 h pour courir, sans rap », piochée dans ses propres titres.
+- [ ] **Grand ménage** : trouver les doublons, les titres devenus indisponibles et les playlists presque identiques.
+- [ ] **Portrait musical** : une image à partager avec ses ambiances et ses genres dominants, pour faire connaître le site.
+
+---
+
+## ⚠️ À savoir
+
+- **Conservation des données** : les priorités 1 et 2 demandent de garder des données plus longtemps, en respectant la limite de 30 jours de YouTube.
+- **Mode test chez Google** : l'accès expire tous les 7 jours. Tant que l'app est dans ce mode, il faut cliquer pour lancer le rangement.

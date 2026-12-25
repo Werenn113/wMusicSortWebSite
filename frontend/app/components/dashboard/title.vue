@@ -13,7 +13,7 @@ const authStore = useAuthStore();
         >
           Salut {{ authStore.user?.username }}&nbsp;!
         </h1>
-        <p class="mt-3 text-lg">On trie quel paquet aujourd’hui&nbsp;?</p>
+        <p class="mt-3 text-lg">On trie quelle playlist aujourd’hui&nbsp;?</p>
       </div>
       <!-- Carte de l'utilisateur, qui dépasse du bandeau -->
       <div

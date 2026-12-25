@@ -167,8 +167,7 @@ export default class SpotifyController {
         } catch (error) {
             console.error('Erreur lors de la récupération des playlists:', error)
             return response.status(500).json({
-                error: 'Impossible de récupérer les playlists',
-                detail: error instanceof Error ? error.message : 'Erreur inconnue'
+                error: 'Impossible de récupérer les playlists'
             })
         }
     }
@@ -210,8 +209,7 @@ export default class SpotifyController {
         } catch (error) {
             console.error('Erreur lors de la récupération des tracks:', error)
             return response.status(500).json({
-                error: 'Impossible de récupérer les tracks de la playlist',
-                detail: error instanceof Error ? error.message : 'Erreur inconnue'
+                error: 'Impossible de récupérer les tracks de la playlist'
             })
         }
     }

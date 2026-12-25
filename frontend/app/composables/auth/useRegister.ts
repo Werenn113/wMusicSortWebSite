@@ -21,7 +21,7 @@ import type { FormSubmitEvent } from "@nuxt/ui"
  */
 export const useRegister = () => {
     const authStore = useAuthStore()
-    const toast = useToast()
+    const { form, showError } = useFormErrors<RegisterSchema>()
     const router = useRouter()
 
     /**
@@ -31,14 +31,16 @@ export const useRegister = () => {
     const registerDatas = reactive<Partial<RegisterSchema>>({
         email: undefined,
         username: undefined,
-        password: undefined
+        password: undefined,
+        confirmPassword: undefined,
+        inviteCode: undefined
     })
 
     /**
      * Gestionnaire de soumission du formulaire d'enregistrement.
      * 
      * Tente d'enregistrer le nouvel utilisateur via le store d'authentification,
-     * affiche une notification toast et redirige vers le dashboard en cas de succès.
+     * et redirige vers le dashboard en cas de succès.
      * 
      * @param event - Événement de soumission contenant les données validées par le schéma Zod
      */
@@ -46,23 +48,14 @@ export const useRegister = () => {
         try {
             await authStore.register(event.data)
 
-            toast.add({
-                title: "Compte créé",
-                description: "Bienvenue sur wMusicSort.",
-                color: 'success'
-            })
-
             router.push('/dashboard')
         } catch (error) {
-            toast.add({
-                title: "Inscription impossible",
-                description: "Le compte n'a pas pu être créé.",
-                color: 'error'
-            })
+            showError(error)
         }
     }
 
     return {
+        form,
         registerDatas,
         onSubmit
     }

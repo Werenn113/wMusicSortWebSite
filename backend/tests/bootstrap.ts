@@ -4,6 +4,8 @@ import app from '@adonisjs/core/services/app'
 import type { Config } from '@japa/runner/types'
 import { pluginAdonisJS } from '@japa/plugin-adonisjs'
 import testUtils from '@adonisjs/core/services/test_utils'
+import { createTestDatabase, resetData } from './helpers/database.js'
+import { external } from './helpers/external.js'
 
 /**
  * This file is imported by the "bin/test.ts" entrypoint file
@@ -23,7 +25,7 @@ export const plugins: Config['plugins'] = [assert(), apiClient(), pluginAdonisJS
  * The teardown functions are executed after all the tests
  */
 export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
-  setup: [],
+  setup: [createTestDatabase, () => testUtils.db().migrate()],
   teardown: [],
 }
 
@@ -33,6 +35,10 @@ export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
  */
 export const configureSuite: Config['configureSuite'] = (suite) => {
   if (['browser', 'functional', 'e2e'].includes(suite.name)) {
+    suite.onGroup((group) => {
+      group.each.setup(resetData)
+      group.each.setup(() => external.install())
+    })
     return suite.setup(() => testUtils.httpServer().start())
   }
 }

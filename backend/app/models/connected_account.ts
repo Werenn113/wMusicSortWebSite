@@ -1,7 +1,18 @@
 import { DateTime } from 'luxon'
+import encryption from '@adonisjs/core/services/encryption'
 import { BaseModel, belongsTo, column } from '@adonisjs/lucid/orm'
 import User from './user.js'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
+
+/**
+ * Chiffre un token avec APP_KEY avant de l'enregistrer
+ * Un token illisible (APP_KEY a changé) est lu comme absent : il faut relier le compte
+ */
+const encryptedToken = {
+  prepare: (value: string | null) => (value === null ? null : encryption.encrypt(value)),
+  consume: (value: string | null) => (value === null ? null : encryption.decrypt<string>(value)),
+  serializeAs: null,
+}
 
 /**
  * Modèle représentant un compte externe connecté à un utilisateur
@@ -42,14 +53,14 @@ export default class ConnectedAccount extends BaseModel {
    * Token d'accès OAuth pour l'API du fournisseur
    * @type {string | null}
    */
-  @column()
+  @column(encryptedToken)
   declare accessToken: string | null
 
   /**
    * Token de rafraîchissement OAuth pour renouveler l'accès
    * @type {string | null}
    */
-  @column()
+  @column(encryptedToken)
   declare refreshToken: string | null
 
   /**

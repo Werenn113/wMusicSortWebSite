@@ -1,0 +1,141 @@
+# Site en ligne sur un Raspberry Pi : Caddy, frontend, backend, PostgreSQL et Redis.
+# Tailscale Funnel, installé sur le Raspberry, s'occupe du HTTPS et envoie
+# les visites à Caddy. Guide : deploy/README.md
+name: wmusicsort
+
+# Limite les journaux, pour ne pas remplir la carte SD
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      # Joignable seulement depuis le Raspberry lui-même
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - frontend
+      - backend
+
+  frontend:
+    build:
+      context: ../frontend
+      args:
+        BACKEND_URL: http://backend:3333
+        CONTACT_EMAIL: ${CONTACT_EMAIL:?à remplir dans deploy/.env}
+        HOSTING_PROVIDER: le Raspberry Pi de l’auteur du site
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  backend:
+    build: ../backend
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      TZ: UTC
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3333
+      LOG_LEVEL: info
+      APP_KEY: ${APP_KEY:?à remplir dans deploy/.env}
+      APP_URL: https://${DOMAIN:?à remplir dans deploy/.env}
+      # Obligatoire, mais peut être vide pour ouvrir les inscriptions à tous
+      INVITE_CODE: ${INVITE_CODE?à ajouter dans deploy/.env}
+      SESSION_DRIVER: redis
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: wmusicsort
+      DB_PASSWORD: ${DB_PASSWORD:?à remplir dans deploy/.env}
+      DB_DATABASE: wmusicsort
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?à remplir dans deploy/.env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?à remplir dans deploy/.env}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?à remplir dans deploy/.env}
+      GOOGLE_CALLBACK_URL: https://${DOMAIN}/api/youtube/callback
+      YOUTUBE_DAILY_WRITES: ${YOUTUBE_DAILY_WRITES:-190}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?à remplir dans deploy/.env}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_DAILY_REQUESTS: ${GEMINI_DAILY_REQUESTS:-500}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3333/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  db:
+    image: postgres:19-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_USER: wmusicsort
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: wmusicsort
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "wmusicsort"]
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      start_period: 10s
+      start_interval: 1s
+
+  # Une sauvegarde par jour dans deploy/backups, une par jour de la semaine :
+  # celle de lundi remplace celle du lundi précédent
+  backup:
+    image: postgres:19-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      PGHOST: db
+      PGUSER: wmusicsort
+      PGPASSWORD: ${DB_PASSWORD}
+      PGDATABASE: wmusicsort
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        umask 077
+        while true; do
+          pg_dump -Fc -f /backups/en-cours && mv /backups/en-cours "/backups/jour-$$(date +%u).dump" || echo "Sauvegarde ratée" >&2
+          sleep 86400
+        done
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  redis-data:

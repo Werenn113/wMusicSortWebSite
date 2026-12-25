@@ -10,7 +10,7 @@ export const FRONTEND = join(ROOT, 'frontend')
 export const ENV_FILE = join(BACKEND, '.env')
 export const NODE_MIN = 24
 
-const REQUIRED_SECRETS = ['APP_KEY', 'SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET', 'GEMINI_API_KEY']
+const REQUIRED_SECRETS = ['APP_KEY', 'GEMINI_API_KEY']
 const COMPOSE_ARGS = [
   'compose',
   '--env-file',

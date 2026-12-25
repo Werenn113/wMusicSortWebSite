@@ -49,10 +49,8 @@ const move = (step: 1 | -1) => {
   index.value = target;
 };
 
-const toggleCategory = (name: string) => {
-  if (!current.value) return;
-  const { track, category } = current.value;
-  setManualCategory(track.id, category === name ? "" : name);
+const chooseCategory = (name: string) => {
+  if (current.value) setManualCategory(current.value.track.id, name);
 };
 
 let touchStart: { x: number; y: number } | null = null;
@@ -155,16 +153,27 @@ const onTouchEnd = (event: TouchEvent) => {
           getCategoryColor(option.name),
           current.category === option.name ? 'ring-3 ring-content' : '',
         ]"
-        @click="toggleCategory(option.name)"
+        @click="chooseCategory(option.name)"
       >
         <span class="truncate">{{ option.name }}</span>
         <span v-if="option.confidence" class="font-medium tabular-nums">
           {{ option.confidence }}%
         </span>
       </button>
+      <button
+        type="button"
+        :aria-pressed="current.category === ''"
+        :class="[
+          'min-h-11 cursor-pointer rounded-xl border-2 border-ink bg-raised px-4 font-bold transition active:scale-96',
+          current.category === '' ? 'ring-3 ring-content' : '',
+        ]"
+        @click="chooseCategory('')"
+      >
+        Aucune
+      </button>
     </div>
     <p v-else class="mt-6 text-center text-muted">
-      Lance le tri pour donner une catégorie à cette carte.
+      L’IA n’a pas encore trié ce titre.
     </p>
   </div>
 </template>

@@ -1,3 +1,4 @@
+import env from '#start/env'
 import { defineConfig } from '@adonisjs/cors'
 
 /**
@@ -6,14 +7,14 @@ import { defineConfig } from '@adonisjs/cors'
  * @module corsConfig
  * @see {@link https://docs.adonisjs.com/guides/security/cors|Documentation CORS}
  * @description Configuration actuelle :
- * - Origine autorisée : http://127.0.0.1:3000 (frontend dev)
+ * - Origine autorisée : APP_URL, ou http://127.0.0.1:3000 (frontend dev)
  * - Méthodes : GET, HEAD, POST, PUT, DELETE
  * - Credentials : activés pour les cookies de session
  * - Cache pré-vol : 90 secondes
  */
 const corsConfig = defineConfig({
   enabled: true,
-  origin: ['http://127.0.0.1:3000'],
+  origin: [env.get('APP_URL', 'http://127.0.0.1:3000')],
   methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE'],
   headers: true,
   exposeHeaders: [],

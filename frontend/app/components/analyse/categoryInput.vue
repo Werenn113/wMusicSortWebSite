@@ -35,6 +35,12 @@ const addCategory = () => {
     resetInput();
   }
 };
+
+/** Un nom est écrit mais pas encore ajouté */
+const hasPendingName = computed(() => newCategoryName.value.trim() !== "");
+
+// Permet au parent d'ajouter ce nom quand l'utilisateur lance le tri sans l'avoir validé
+defineExpose({ hasPendingName, addCategory });
 </script>
 
 <template>
@@ -46,7 +52,7 @@ const addCategory = () => {
         type="text"
         maxlength="255"
         aria-label="Nouvelle catégorie"
-        placeholder="Rock, dimanche, soirée…"
+        placeholder="Nom de la catégorie"
         autocomplete="off"
         enterkeyhint="done"
         :aria-invalid="hasError"

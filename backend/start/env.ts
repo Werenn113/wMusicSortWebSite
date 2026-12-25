@@ -23,6 +23,10 @@ export default await Env.create(new URL('../', import.meta.url), {
   PORT: Env.schema.number(),
   APP_KEY: Env.schema.string(),
   HOST: Env.schema.string({ format: 'host' }),
+  // Adresse publique du site, http://127.0.0.1:3000 par défaut
+  APP_URL: Env.schema.string.optional({ format: 'url', tld: false }),
+  // Code demandé à l'inscription. Vide : tout le monde peut s'inscrire
+  INVITE_CODE: Env.schema.string.optional(),
   LOG_LEVEL: Env.schema.enum.optional(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']),
 
   /*
@@ -46,6 +50,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   REDIS_HOST: Env.schema.string({ format: 'host' }),
   REDIS_PORT: Env.schema.number(),
   REDIS_PASSWORD: Env.schema.string.optional(),
+  LIMITER_STORE: Env.schema.enum.optional(['redis', 'memory'] as const),
 
   /*
   |----------------------------------------------------------
@@ -60,7 +65,9 @@ export default await Env.create(new URL('../', import.meta.url), {
   GOOGLE_CLIENT_ID: Env.schema.string.optional(),
   GOOGLE_CLIENT_SECRET: Env.schema.string.optional(),
   GOOGLE_CALLBACK_URL: Env.schema.string.optional(),
+  YOUTUBE_DAILY_WRITES: Env.schema.number.optional(),
 
   GEMINI_API_KEY: Env.schema.string(),
   GEMINI_MODEL: Env.schema.string.optional(),
+  GEMINI_DAILY_REQUESTS: Env.schema.number.optional(),
 })

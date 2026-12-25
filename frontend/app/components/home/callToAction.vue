@@ -1,7 +1,7 @@
 <!--
   Bouton principal de la page d'accueil.
   
-  Mène à l'inscription, ou au tableau de bord si l'utilisateur est connecté.
+  Mène à l'inscription, ou au tri si l'utilisateur est connecté.
   La page est pré-rendue sans utilisateur, d'où le ClientOnly.
 -->
 <script setup lang="ts">
@@ -11,11 +11,11 @@ const authStore = useAuthStore();
 <template>
   <ClientOnly>
     <BrandButton
-      :to="authStore.isAuthenticated ? '/dashboard' : '/auth/register'"
+      :to="authStore.isAuthenticated ? '/youtube/analyse' : '/auth/register'"
       tone="yellow"
       size="lg"
     >
-      {{ authStore.isAuthenticated ? "Ouvrir mon tableau de bord" : "Créer un compte" }}
+      {{ authStore.isAuthenticated ? "Trier mes playlists" : "Créer un compte" }}
     </BrandButton>
     <template #fallback>
       <BrandButton to="/auth/register" tone="yellow" size="lg">

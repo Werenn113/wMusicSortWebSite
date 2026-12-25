@@ -128,6 +128,65 @@ export const useAuthStore = defineStore("users", () => {
             method: 'POST',
             credentials: 'include'
         })
+        clearUser()
+    }
+
+    /**
+     * Déconnecte l'utilisateur de tous ses appareils, y compris celui-ci.
+     */
+    async function logoutAll() {
+        await $fetch('/api/auth/logout_all', {
+            method: 'POST',
+            credentials: 'include'
+        })
+        clearUser()
+    }
+
+    /**
+     * Modifie le nom d'utilisateur et l'email.
+     * 
+     * @param profileDatas - Nouvelles données (le mot de passe actuel est requis si l'email change)
+     * @throws {Error} Si les données sont refusées par le backend
+     */
+    async function updateProfile(profileDatas: ProfileSchema) {
+        user.value = await $fetch<User>('/api/auth/user_data', {
+            method: 'PUT',
+            body: profileDatas,
+            credentials: 'include'
+        })
+    }
+
+    /**
+     * Change le mot de passe et déconnecte les autres appareils.
+     * 
+     * @param passwordDatas - Mot de passe actuel et nouveau mot de passe
+     * @throws {Error} Si le mot de passe actuel est incorrect
+     */
+    async function updatePassword(passwordDatas: PasswordSchema) {
+        await $fetch('/api/auth/password', {
+            method: 'PUT',
+            body: passwordDatas,
+            credentials: 'include'
+        })
+    }
+
+    /**
+     * Supprime définitivement le compte de l'utilisateur.
+     * 
+     * @param accountDatas - Mot de passe actuel, pour confirmer
+     * @throws {Error} Si le mot de passe est incorrect
+     */
+    async function deleteAccount(accountDatas: DeleteAccountSchema) {
+        await $fetch('/api/auth/delete_user', {
+            method: 'DELETE',
+            body: accountDatas,
+            credentials: 'include'
+        })
+        clearUser()
+    }
+
+    /** Oublie l'utilisateur et l'état de ses comptes musicaux */
+    function clearUser() {
         user.value = null
         isSpotifyConnected.value = false
         isYoutubeConnected.value = false
@@ -168,5 +227,5 @@ export const useAuthStore = defineStore("users", () => {
         }
     }
 
-    return { user, isAuthenticated, isSpotifyConnected, isYoutubeConnected, register, login, fetchUserDatas, logout, checkSpotifyConnection, checkYoutubeConnection };
+    return { user, isAuthenticated, isSpotifyConnected, isYoutubeConnected, register, login, fetchUserDatas, logout, logoutAll, updateProfile, updatePassword, deleteAccount, checkSpotifyConnection, checkYoutubeConnection };
 });

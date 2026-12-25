@@ -48,3 +48,15 @@ export interface GoogleRefreshResponse {
   access_token: string
   expires_in: number
 }
+
+/**
+ * Corps d'une réponse d'erreur de l'API YouTube
+ * @interface YoutubeErrorBody
+ * @exports
+ */
+export interface YoutubeErrorBody {
+  error?: {
+    errors?: { reason?: string }[]
+    details?: { reason?: string }[]
+  }
+}

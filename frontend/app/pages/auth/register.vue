@@ -9,27 +9,37 @@
   Fonctionnalités :
   - Formulaire email/username/password
   - Validation côté client (Zod)
-  - Notifications toast pour les erreurs
+  - Erreurs affichées sous le champ concerné
+  - Code d'invitation, si le backend en demande un
   - Lien vers la page de connexion
+  
+  Pas de validation à la perte du focus : un message qui disparaît au moment du
+  clic déplacerait le bouton d'envoi, et le clic serait perdu.
 -->
 <script setup lang="ts">
-const { registerDatas, onSubmit } = useRegister();
+const { form, registerDatas, onSubmit } = useRegister();
 
 definePageMeta({
   middleware: "guest",
 });
 
 useHead({ title: "Inscription" });
+
+const { data: registration } = await useFetch<{ inviteRequired: boolean }>(
+  "/api/auth/registration"
+);
 </script>
 
 <template>
   <BrandAuthPanel
-    title="Entre dans la partie"
-    description="Crée un compte pour trier ta première playlist."
+    title="Crée ton compte"
+    description="Tu pourras ensuite trier ta première playlist."
   >
     <UForm
+      ref="form"
       v-slot="{ loading }"
       :schema="registerSchema"
+      :validate-on="['input']"
       :state="registerDatas"
       class="space-y-5"
       @submit="onSubmit"
@@ -43,7 +53,7 @@ useHead({ title: "Inscription" });
         />
       </UFormField>
 
-      <UFormField label="Nom d’utilisateur" name="username">
+      <UFormField label="Nom d’utilisateur" name="username" help="3 caractères minimum.">
         <UInput
           v-model="registerDatas.username"
           autocomplete="username"
@@ -51,11 +61,29 @@ useHead({ title: "Inscription" });
         />
       </UFormField>
 
-      <UFormField label="Mot de passe" name="password">
-        <UInput
+      <UFormField label="Mot de passe" name="password" help="8 caractères minimum.">
+        <BrandPasswordInput
           v-model="registerDatas.password"
-          type="password"
           autocomplete="new-password"
+        />
+      </UFormField>
+
+      <UFormField label="Confirme le mot de passe" name="confirmPassword">
+        <BrandPasswordInput
+          v-model="registerDatas.confirmPassword"
+          autocomplete="new-password"
+        />
+      </UFormField>
+
+      <UFormField
+        v-if="registration?.inviteRequired"
+        label="Code d’invitation"
+        name="inviteCode"
+        help="Demande-le à la personne qui t’a parlé du site."
+      >
+        <UInput
+          v-model="registerDatas.inviteCode"
+          autocomplete="off"
           class="w-full"
         />
       </UFormField>
@@ -66,6 +94,11 @@ useHead({ title: "Inscription" });
     </UForm>
 
     <template #footer>
+      <p>
+        En créant un compte, tu acceptes la
+        <NuxtLink to="/confidentialite" class="underline underline-offset-4">
+          politique de confidentialité</NuxtLink>.
+      </p>
       Déjà un compte ?
       <NuxtLink
         to="/auth/login"

@@ -1,14 +1,22 @@
 import Track from "#models/track";
-import TrackGenre from "#models/track_genre";
 import env from "#start/env";
 import { GeminiClassifiedTrack, Track as TrackType } from "#types/spotify";
+import limiter from "@adonisjs/limiter/services/main";
+import db from "@adonisjs/lucid/services/db";
 import { GoogleGenAI } from "@google/genai";
+import { DateTime } from "luxon";
 
 /**
  * Nombre de morceaux envoyés à Gemini par requête
  * Au-delà, la réponse risque d'être coupée avant la fin
  */
 const BATCH_SIZE = 50
+
+/**
+ * Appels à Gemini autorisés par jour, pour tous les utilisateurs réunis
+ * Évite une facture surprise : 500 appels notent jusqu'à 25 000 morceaux
+ */
+const DEFAULT_DAILY_REQUESTS = 500
 
 /**
  * Service de classification de musique utilisant l'API Google Gemini
@@ -132,6 +140,7 @@ class MusicClassifierService {
    * @param {string[]} categories - Liste des catégories disponibles
    * @returns {Promise<GeminiClassifiedTrack[]>} Tracks classifiées par l'IA
    * @throws {Error} Si la réponse de l'API est invalide
+   * @throws {ThrottleException} Si la limite d'appels du jour est atteinte
    */
   private async askGemini(tracks: TrackType[], categories: string[]): Promise<GeminiClassifiedTrack[]> {
     const prompt = `
@@ -163,6 +172,10 @@ Règles :
 Réponds avec un tableau JSON de cette forme :
 [{ "id": "track123", "categories": [{ "name": "Rock", "confidence": 95 }, { "name": "Soirée", "confidence": 62 }] }]
 `
+
+    await limiter
+      .use({ requests: env.get('GEMINI_DAILY_REQUESTS', DEFAULT_DAILY_REQUESTS), duration: '1 day' })
+      .consume('gemini_daily')
 
     const result = await this.genAI.models.generateContent({
       model: env.get('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
@@ -258,20 +271,42 @@ Réponds avec un tableau JSON de cette forme :
    * @returns {Promise<void>}
    */
   private async saveToDatabase(classifiedTracks: GeminiClassifiedTrack[]): Promise<void> {
-    await Promise.all(classifiedTracks.map(async (item) => {
-      const track = await Track.updateOrCreate(
-        { providerId: item.id },
-        { title: item.title, artists: item.artists }
-      )
+    if (classifiedTracks.length === 0) return
+    const now = DateTime.now().toJSDate()
 
-      // Sauvegarder tous les genres avec leurs scores de confiance
-      await Promise.all(item.categories.map(async (cat) => {
-        await TrackGenre.updateOrCreate(
-          { trackId: track.id, categoryName: cat.name },
-          { trackId: track.id, categoryName: cat.name, confidence: cat.confidence }
-        )
-      }))
-    }))
+    // Deux analyses simultanées peuvent noter les mêmes morceaux : la base met alors
+    // à jour la ligne existante. L'ordre fixe évite qu'elles se bloquent l'une l'autre.
+    const sortedTracks = [...classifiedTracks].sort((a, b) => (a.id < b.id ? -1 : 1))
+
+    await db.transaction(async (trx) => {
+      const rows: { id: number, provider_id: string }[] = await trx
+        .insertQuery()
+        .table('tracks')
+        .multiInsert(sortedTracks.map(({ id, title, artists }) => ({
+          provider_id: id,
+          title,
+          artists: JSON.stringify(artists),
+          created_at: now,
+          updated_at: now
+        })))
+        .onConflict('provider_id')
+        .merge(['title', 'artists', 'updated_at'])
+        .returning(['id', 'provider_id'])
+      const trackIds = new Map(rows.map(row => [row.provider_id, row.id]))
+
+      await trx
+        .insertQuery()
+        .table('track_genres')
+        .multiInsert(sortedTracks.flatMap(({ id, categories }) => categories.map(({ name, confidence }) => ({
+          track_id: trackIds.get(id)!,
+          category_name: name,
+          confidence,
+          created_at: now,
+          updated_at: now
+        }))))
+        .onConflict(['track_id', 'category_name'])
+        .merge(['confidence', 'updated_at'])
+    })
   }
 }
 

@@ -14,5 +14,5 @@ useHead({ title: "Trier YouTube Music" });
 </script>
 
 <template>
-  <AnalyseWorkspace provider="youtube" title="YouTube Music" />
+  <AnalyseWorkspace provider="youtube" />
 </template>

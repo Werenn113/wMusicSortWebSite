@@ -1,19 +1,17 @@
-FROM node:22-alpine
-
-# Permet d'avoir quelques outils de base (optionnel)
-RUN apk add --no-cache bash
-
-WORKDIR /usr/src/app
-
-# Installer les deps en utilisant uniquement les fichiers de dépendances
-COPY package*.json ./
-RUN npm install
-
-# Copier le reste du code source
+# Image de production, utilisée par deploy/docker-compose.yml
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
 COPY . .
+RUN npm run build
 
-# Port par défaut d'Adonis en dev
+FROM node:24-alpine
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=build /app/build ./
+RUN npm ci --omit=dev
+USER node
 EXPOSE 3333
-
-# Commande de dev (hot reload)
-CMD ["npm", "run", "dev"]
+# Les migrations en attente sont appliquées avant chaque démarrage
+CMD ["sh", "-c", "node ace migration:run --force --no-schema-generate && exec node bin/server.js"]

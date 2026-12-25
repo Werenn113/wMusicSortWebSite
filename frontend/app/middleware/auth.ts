@@ -13,11 +13,11 @@
  * </script>
  * ```
  */
-export default defineNuxtRouteMiddleware(() => {
+export default defineNuxtRouteMiddleware((to) => {
     const authStore = useAuthStore()
 
     // Redirige vers /auth/login si l'utilisateur n'est pas authentifié
     if (!authStore.isAuthenticated) {
-        return navigateTo('/auth/login')
+        return navigateTo({ path: '/auth/login', query: { redirect: to.fullPath } })
     }
-})
+})

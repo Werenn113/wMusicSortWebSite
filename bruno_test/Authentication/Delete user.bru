@@ -4,10 +4,16 @@ meta {
   seq: 4
 }
 
-post {
+delete {
   url: {{base_url}}/auth/delete_user
-  body: none
+  body: json
   auth: inherit
+}
+
+body:json {
+  {
+    "currentPassword": "123456"
+  }
 }
 
 settings {

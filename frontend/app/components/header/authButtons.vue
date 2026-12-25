@@ -3,7 +3,7 @@
   
   Affiche différents boutons selon l'état d'authentification :
   - Non authentifié : Boutons Connexion / Inscription
-  - Authentifié : Dropdown menu avec username, tableau de bord et déconnexion
+  - Authentifié : Dropdown menu avec username, tableau de bord, options et déconnexion
   
   Fonctionnalités :
   - Affichage conditionnel selon authStore
@@ -15,7 +15,11 @@ const authStore = useAuthStore();
 const { onClickLogoutButton } = useLogout();
 
 const dropdownItems = [
-  [{ label: "Tableau de bord", icon: "i-lucide-layers", to: "/dashboard" }],
+  [
+    { label: "Trier mes playlists", icon: "i-lucide-list-music", to: "/youtube/analyse" },
+    { label: "Tableau de bord", icon: "i-lucide-layers", to: "/dashboard" },
+    { label: "Options", icon: "i-lucide-settings", to: "/options" },
+  ],
   [
     {
       label: "Se déconnecter",

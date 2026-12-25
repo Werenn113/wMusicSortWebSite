@@ -10,25 +10,36 @@ export const useYoutubeConnection = () => {
     const toast = useToast()
     const authStore = useAuthStore()
 
+    /** Indique si la fenêtre de connexion est ouverte */
+    const isConnecting = ref(false)
+
     /**
-     * Ouvre la popup de connexion Google et affiche le résultat une fois fermée.
+     * Ouvre la popup de connexion Google et signale un échec éventuel une fois fermée.
+     *
+     * @param onConnected - Appelé une fois le compte relié
+     * @param canCreate - Demande aussi le droit de créer des playlists
      */
-    function youtubeConnection() {
-        const popup = window.open('http://127.0.0.1:3333/youtube/link', 'youtube_oauth', 'width=600,height=800')
+    function youtubeConnection(onConnected: () => void, canCreate = false) {
+        if (isConnecting.value) return
+
+        const popup = window.open(`${BACKEND_URL}/youtube/link${canCreate ? '?acces=creation' : ''}`, 'youtube_oauth', 'width=600,height=800')
 
         if (!popup) {
-            toast.add({ title: 'Erreur', description: "La fenêtre de connexion a été bloquée par le navigateur.", color: 'error' })
+            toast.add({ title: 'Fenêtre bloquée', description: "Autorise les fenêtres pop-up pour ce site, puis réessaie.", color: 'error' })
             return
         }
 
+        isConnecting.value = true
         const interval = setInterval(async () => {
             if (!popup.closed) return
 
             clearInterval(interval)
             await authStore.checkYoutubeConnection()
 
+            isConnecting.value = false
+
             if (authStore.isYoutubeConnected) {
-                toast.add({ title: 'Compte connecté', description: 'Ton compte YouTube Music est relié.', color: 'success' })
+                onConnected()
             } else {
                 toast.add({ title: 'Échec', description: 'La connexion à YouTube Music a échoué ou a été annulée.', color: 'error' })
             }
@@ -50,6 +61,7 @@ export const useYoutubeConnection = () => {
     }
 
     return {
+        isConnecting,
         youtubeConnection,
         youtubeDisconnection
     }

@@ -2,18 +2,18 @@
   Page de connexion utilisateur.
   
   Formulaire de connexion avec validation Zod.
-  Redirige vers /dashboard en cas de succès.
+  Redirige vers la page demandée avant la connexion, ou vers les playlists.
   
   Middleware : guest (redirige vers /dashboard si déjà authentifié)
   
   Fonctionnalités :
   - Formulaire email/password
   - Validation côté client (Zod)
-  - Notifications toast pour les erreurs
+  - Message sous les champs si les identifiants sont faux
   - Lien vers la page d'enregistrement
 -->
 <script setup lang="ts">
-const { loginDatas, onSubmit } = useLogin();
+const { loginDatas, hasWrongCredentials, onSubmit } = useLogin();
 
 definePageMeta({
   middleware: "guest",
@@ -25,11 +25,12 @@ useHead({ title: "Connexion" });
 <template>
   <BrandAuthPanel
     title="Re-bonjour !"
-    description="Connecte-toi pour reprendre tes cartes."
+    description="Connecte-toi pour trier tes playlists."
   >
     <UForm
       v-slot="{ loading }"
       :schema="loginSchema"
+      :validate-on="['input']"
       :state="loginDatas"
       class="space-y-5"
       @submit="onSubmit"
@@ -44,13 +45,19 @@ useHead({ title: "Connexion" });
       </UFormField>
 
       <UFormField label="Mot de passe" name="password">
-        <UInput
+        <BrandPasswordInput
           v-model="loginDatas.password"
-          type="password"
           autocomplete="current-password"
-          class="w-full"
         />
       </UFormField>
+
+      <p
+        v-if="hasWrongCredentials"
+        role="alert"
+        class="font-semibold text-berry-700 dark:text-pile-red"
+      >
+        E-mail ou mot de passe incorrect.
+      </p>
 
       <BrandButton type="submit" size="lg" :loading="loading" class="w-full">
         Se connecter

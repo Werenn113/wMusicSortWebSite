@@ -5,6 +5,8 @@
   
   Props :
   - to : Page vers laquelle naviguer
+  - external : Recharge entièrement la page en naviguant
+  - target : Onglet dans lequel ouvrir le lien
   - tone : Couleur du bouton
   - size : Taille du bouton
   - icon : Icône affichée avant le texte
@@ -16,7 +18,9 @@
 const props = withDefaults(
   defineProps<{
     to?: string;
-    tone?: "berry" | "yellow" | "plain" | "clear";
+    external?: boolean;
+    target?: "_blank";
+    tone?: "berry" | "yellow" | "plain" | "clear" | "danger";
     size?: "md" | "lg";
     icon?: string;
     type?: "button" | "submit";
@@ -30,6 +34,7 @@ const tones = {
   berry: "border-ink bg-berry-600 text-white hover:bg-berry-500",
   yellow: "border-ink bg-pile-yellow text-ink hover:bg-white",
   plain: "border-ink bg-raised text-content hover:bg-pile-yellow hover:text-ink",
+  danger: "border-ink bg-pile-red text-ink hover:bg-white",
   clear: "border-transparent text-content hover:bg-raised",
 };
 
@@ -41,7 +46,7 @@ const classes = computed(() => [
 </script>
 
 <template>
-  <NuxtLink v-if="to" :to="to" :class="classes">
+  <NuxtLink v-if="to" :to="to" :external="external" :target="target" :class="classes">
     <UIcon v-if="icon" :name="icon" class="size-5 shrink-0" />
     <slot />
   </NuxtLink>

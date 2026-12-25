@@ -1,3 +1,9 @@
+/** Clé du navigateur où sont gardées les catégories */
+const STORAGE_KEY = 'wmusicsort-categories'
+
+/** Score en dessous duquel un titre est proposé à la vérification */
+const CERTAINTY_THRESHOLD = 60
+
 /**
  * Composable gérant la liste des catégories musicales.
  * 
@@ -16,6 +22,8 @@
  * ```
  */
 export const useCategoryManager = () => {
+    const authStore = useAuthStore()
+
     /** Liste réactive des catégories créées - partagée globalement */
     const categories = useState<Category[]>('categories', () => []);
 
@@ -60,6 +68,7 @@ export const useCategoryManager = () => {
                 colorClasses[categories.value.length % colorClasses.length] ||
                 "bg-white",
         });
+        saveCategories();
     };
 
     /**
@@ -69,6 +78,37 @@ export const useCategoryManager = () => {
      */
     const removeCategory = (categoryName: string) => {
         categories.value = categories.value.filter((c) => c.name !== categoryName);
+        saveCategories();
+    };
+
+    /**
+     * Garde les catégories dans le navigateur, pour les retrouver à la prochaine visite.
+     * L'id de l'utilisateur évite de les montrer à quelqu'un d'autre.
+     */
+    const saveCategories = () => {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                userId: authStore.user?.id,
+                names: categories.value.map(({ name }) => name)
+            }));
+        } catch {
+            // Stockage plein ou bloqué : les catégories restent en mémoire
+        }
+    };
+
+    /**
+     * Reprend les catégories de la dernière visite, s'il n'y en a pas déjà.
+     * À appeler dans le navigateur seulement (onMounted).
+     */
+    const restoreCategories = () => {
+        if (categories.value.length > 0) return;
+        try {
+            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
+            if (!saved || saved.userId !== authStore.user?.id) return;
+            saved.names.forEach((name: string) => addCategory(name));
+        } catch {
+            // Contenu illisible : on repart sans catégorie
+        }
     };
 
 
@@ -78,6 +118,11 @@ export const useCategoryManager = () => {
     const clearCategories = () => {
         categories.value = [];
         manualCategories.value = {};
+        try {
+            localStorage.removeItem(STORAGE_KEY);
+        } catch {
+            // Stockage bloqué : rien n'y a été écrit
+        }
     };
 
     /**
@@ -89,6 +134,22 @@ export const useCategoryManager = () => {
      */
     const getCategoryColor = (categoryName: string): string =>
         categories.value.find((c) => c.name === categoryName)?.color ?? 'bg-white';
+
+    /**
+     * Indique si l'IA hésite sur un titre : meilleur score faible, et aucun choix fait à la main.
+     * 
+     * @param trackId - L'ID de la track
+     * @param categoryList - Les catégories de la track
+     */
+    const isUncertain = (trackId: string, categoryList?: readonly Category[]): boolean => {
+        const best = getBestCategory(categoryList);
+        if (!best || !categoryList?.length) return false;
+
+        const manual = manualCategories.value[trackId];
+        if (manual === '' || categoryList.some((c) => c.name === manual)) return false;
+
+        return (best.confidence ?? 0) < CERTAINTY_THRESHOLD;
+    };
 
     const getBestCategory = (categoryList?: readonly Category[]) => {
         const categoriesToUse = categoryList || categories.value;
@@ -132,9 +193,11 @@ export const useCategoryManager = () => {
         addCategory,
         removeCategory,
         clearCategories,
+        restoreCategories,
         getBestCategory,
         getCategoryColor,
+        isUncertain,
         setManualCategory,
         getTrackCategory
     }
-}
+}

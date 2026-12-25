@@ -2,20 +2,59 @@ import ConnectedAccount from '#models/connected_account'
 import env from '#start/env'
 import type { HttpContext } from '@adonisjs/core/http'
 import type { Playlist, Track } from '#types/spotify'
-import type {
-  GoogleRefreshResponse,
-  YoutubePage,
-  YoutubePlaylist,
-  YoutubePlaylistItem,
-} from '#types/youtube'
+import type { YoutubePlaylist, YoutubePlaylistItem } from '#types/youtube'
+import youtubeApi, { YoutubeError } from '#services/youtube_api_service'
+import type { YoutubeErrorCode } from '#services/youtube_api_service'
 import { renderOauthPopup } from '#utils/oauth_popup'
+import vine from '@vinejs/vine'
 import { DateTime } from 'luxon'
 
 /**
- * Erreur levée quand Google refuse le refresh token
- * L'utilisateur doit reconnecter son compte
+ * Autorisations Google : lire suffit pour trier, l'écriture n'est demandée
+ * qu'à la première création de playlists
  */
-class ReconnectRequiredError extends Error {}
+const READ_SCOPE = 'https://www.googleapis.com/auth/youtube.readonly'
+const WRITE_SCOPE = 'https://www.googleapis.com/auth/youtube'
+
+/**
+ * Statut HTTP envoyé pour chaque refus de YouTube
+ */
+const STATUS_BY_CODE: Record<YoutubeErrorCode, number> = {
+  reconnect_required: 403,
+  permission_required: 403,
+  channel_required: 403,
+  quota_reached: 429,
+  playlist_missing: 404,
+}
+
+/**
+ * Valide le nom d'une playlist à créer
+ * YouTube refuse les chevrons et les noms de plus de 150 caractères
+ */
+const createPlaylistValidator = vine.compile(
+  vine.object({
+    name: vine
+      .string()
+      .trim()
+      .minLength(1)
+      .maxLength(150)
+      .regex(/^[^<>]*$/),
+  })
+)
+
+/**
+ * Valide les titres à ranger dans une playlist
+ * Les lots sont petits, car YouTube n'accepte qu'un titre à la fois
+ */
+const addTracksValidator = vine.compile(
+  vine.object({
+    trackIds: vine
+      .array(vine.string().regex(/^[\w-]+$/))
+      .minLength(1)
+      .maxLength(10)
+      .distinct(),
+  })
+)
 
 /**
  * Playlists des titres aimés, dans l'ordre où on les essaie
@@ -35,18 +74,12 @@ const LIKED_PLAYLISTS = [
  */
 export default class YoutubeController {
   /**
-   * URL de base de l'API YouTube
-   * @private
-   * @type {string}
-   */
-  private baseApiUrl = 'https://www.googleapis.com/youtube/v3'
-
-  /**
    * Redirige l'utilisateur vers la page d'autorisation OAuth de Google
-   * @param {HttpContext} context - Contexte HTTP contenant ally et response
+   * Avec "?acces=creation", demande aussi le droit de créer des playlists
+   * @param {HttpContext} context - Contexte HTTP contenant ally, auth, request et response
    * @returns {Promise<void>} Redirection vers Google
    */
-  async redirect({ ally, response }: HttpContext) {
+  async redirect({ ally, auth, request, response }: HttpContext) {
     if (!env.get('GOOGLE_CLIENT_ID') || !env.get('GOOGLE_CLIENT_SECRET')) {
       return response.send(
         this.renderError(
@@ -56,7 +89,16 @@ export default class YoutubeController {
       )
     }
 
-    return ally.use('google').redirect()
+    const canCreate = request.input('acces') === 'creation'
+    const account = canCreate ? await youtubeApi.findAccount(auth.user!.id) : null
+
+    return ally.use('google').redirect((googleRequest) => {
+      // Garde le droit de créer des playlists quand le compte est relié à nouveau
+      googleRequest.param('include_granted_scopes', 'true')
+      if (canCreate) googleRequest.clearScopes().scopes(['openid', 'userinfo.email', WRITE_SCOPE])
+      // Propose le compte Google déjà relié
+      if (account) googleRequest.param('login_hint', account.providerUserId)
+    })
   }
 
   /**
@@ -76,12 +118,10 @@ export default class YoutubeController {
     }
 
     // Google laisse l'utilisateur décocher une autorisation
-    if (!String(request.input('scope', '')).includes('youtube.readonly')) {
+    const scopes = String(request.input('scope', '')).split(' ')
+    if (!scopes.includes(READ_SCOPE) && !scopes.includes(WRITE_SCOPE)) {
       return response.send(
-        this.renderError(
-          'missing_scope',
-          'Autorise l’accès à ton compte YouTube, puis réessaie.'
-        )
+        this.renderError('missing_scope', 'Autorise l’accès à ton compte YouTube, puis réessaie.')
       )
     }
 
@@ -121,7 +161,7 @@ export default class YoutubeController {
    * @returns {Promise<void>} JSON avec statut de connexion { connected: boolean }
    */
   async status({ auth, response }: HttpContext) {
-    const account = await this.findAccount(auth.user!.id)
+    const account = await youtubeApi.findAccount(auth.user!.id)
     return response.json({ connected: account !== null })
   }
 
@@ -131,12 +171,12 @@ export default class YoutubeController {
    * @returns {Promise<void>} JSON avec message de confirmation ou erreur 404
    */
   async logout({ auth, response }: HttpContext) {
-    const account = await this.findAccount(auth.user!.id)
+    const account = await youtubeApi.findAccount(auth.user!.id)
     if (!account) {
       return response.notFound({ error: 'Aucun compte YouTube connecté' })
     }
 
-    await account.delete()
+    await youtubeApi.disconnect(account)
     return response.ok({ message: 'Compte YouTube déconnecté avec succès' })
   }
 
@@ -147,10 +187,14 @@ export default class YoutubeController {
    */
   async getUserPlaylists({ auth, response }: HttpContext) {
     try {
-      const playlists = await this.fetchAllPages<YoutubePlaylist>(auth.user!.id, 'playlists', {
-        part: 'snippet,contentDetails',
-        mine: 'true',
-      })
+      const playlists = await youtubeApi.fetchAllPages<YoutubePlaylist>(
+        auth.user!.id,
+        'playlists',
+        {
+          part: 'snippet,contentDetails',
+          mine: 'true',
+        }
+      )
 
       const simplifiedPlaylists: Playlist[] = playlists.map(({ id, snippet, contentDetails }) => {
         return {
@@ -159,7 +203,7 @@ export default class YoutubeController {
           name: snippet.title,
           owner: { id: snippet.channelId, display_name: snippet.channelTitle },
           tracksCount: contentDetails.itemCount,
-          url: `https://music.youtube.com/playlist?list=${encodeURIComponent(id)}`,
+          url: this.getPlaylistUrl(id),
         }
       })
 
@@ -180,10 +224,14 @@ export default class YoutubeController {
    */
   async getPlaylistTracks({ auth, params, response }: HttpContext) {
     try {
-      const items = await this.fetchAllPages<YoutubePlaylistItem>(auth.user!.id, 'playlistItems', {
-        part: 'snippet',
-        playlistId: params.playlistId,
-      })
+      const items = await youtubeApi.fetchAllPages<YoutubePlaylistItem>(
+        auth.user!.id,
+        'playlistItems',
+        {
+          part: 'snippet',
+          playlistId: params.playlistId,
+        }
+      )
 
       // La Map évite d'afficher et de classer deux fois le même morceau
       const tracksById = new Map<string, Track>()
@@ -207,18 +255,86 @@ export default class YoutubeController {
   }
 
   /**
+   * Donne le nombre d'ajouts encore possibles aujourd'hui (playlists et titres)
+   * @param {HttpContext} context - Contexte HTTP contenant response
+   * @returns {Promise<void>} JSON { remaining: number, resetAt: string }
+   */
+  async getQuota({ response }: HttpContext) {
+    return response.json(await youtubeApi.getQuota())
+  }
+
+  /**
+   * Crée une playlist privée et vide
+   * @param {HttpContext} context - Contexte HTTP contenant auth, request et response
+   * @returns {Promise<void>} JSON { id: string, url: string }
+   */
+  async createPlaylist({ auth, request, response }: HttpContext) {
+    const { name } = await request.validateUsing(createPlaylistValidator)
+
+    try {
+      const { id } = await youtubeApi.insert<{ id: string }>(auth.user!.id, 'playlists', {
+        snippet: { title: name, description: 'Créée avec wMusicSort' },
+        status: { privacyStatus: 'private' },
+      })
+
+      return response.created({ id, url: this.getPlaylistUrl(id) })
+    } catch (error) {
+      return this.sendError(response, error, 'Impossible de créer la playlist')
+    }
+  }
+
+  /**
+   * Range des morceaux dans une playlist, l'un après l'autre pour garder leur ordre
+   * @param {HttpContext} context - Contexte HTTP contenant auth, params, request et response
+   * @param {string} context.params.playlistId - ID de la playlist YouTube
+   * @returns {Promise<void>} JSON { added, refused } avec les ids des morceaux traités.
+   * Ceux qui manquent n'ont pas été essayés : les renvoyer donne la raison de l'arrêt
+   */
+  async addTracks({ auth, params, request, response }: HttpContext) {
+    const { trackIds } = await request.validateUsing(addTracksValidator)
+    const added: string[] = []
+    const refused: string[] = []
+
+    for (const videoId of trackIds) {
+      try {
+        await youtubeApi.insert(auth.user!.id, 'playlistItems', {
+          snippet: {
+            playlistId: params.playlistId,
+            resourceId: { kind: 'youtube#video', videoId },
+          },
+        })
+        added.push(videoId)
+      } catch (error) {
+        // Seul ce morceau est en cause : vidéo supprimée, privée ou bloquée
+        if (this.isTrackRefusal(error)) {
+          console.error(`Morceau ${videoId} refusé:`, error)
+          refused.push(videoId)
+          continue
+        }
+        // Rien n'a encore été fait : l'erreur est la réponse
+        if (added.length + refused.length === 0) {
+          return this.sendError(response, error, 'Impossible de ranger les morceaux')
+        }
+        // Les morceaux déjà rangés doivent être connus, pour ne pas les ajouter deux fois
+        console.error('Ajout interrompu:', error)
+        break
+      }
+    }
+
+    return response.json({ added, refused })
+  }
+
+  /**
    * Récupère la playlist des titres aimés
    * @private
    * @param {number} userId - ID de l'utilisateur
    * @returns {Promise<Playlist | null>} Playlist simplifiée, ou null si aucun titre aimé n'est lisible
    */
   private async getLikedPlaylist(userId: number): Promise<Playlist | null> {
-    const accessToken = await this.getValidToken(userId)
-
     for (const { id, name } of LIKED_PLAYLISTS) {
       try {
         // Un seul élément suffit pour connaître le nombre de titres et l'image
-        const page = await this.fetchPage<YoutubePlaylistItem>(accessToken, 'playlistItems', {
+        const page = await youtubeApi.fetchPage<YoutubePlaylistItem>(userId, 'playlistItems', {
           part: 'snippet',
           playlistId: id,
           maxResults: '1',
@@ -232,7 +348,7 @@ export default class YoutubeController {
           name,
           owner: { id: 'me' },
           tracksCount: page.pageInfo?.totalResults ?? 0,
-          url: `https://music.youtube.com/playlist?list=${id}`,
+          url: this.getPlaylistUrl(id),
         }
       } catch (error) {
         // Les autres playlists doivent s'afficher même si celle-ci est refusée
@@ -244,126 +360,30 @@ export default class YoutubeController {
   }
 
   /**
+   * Indique si YouTube a refusé un morceau en particulier, et non tous les ajouts
+   * @private
+   */
+  private isTrackRefusal(error: unknown): boolean {
+    return (
+      error instanceof YoutubeError && !error.code && [400, 403, 404].includes(error.status ?? 0)
+    )
+  }
+
+  /**
+   * Donne l'adresse d'une playlist dans YouTube Music
+   * @private
+   */
+  private getPlaylistUrl(id: string): string {
+    return `https://music.youtube.com/playlist?list=${encodeURIComponent(id)}`
+  }
+
+  /**
    * Choisit l'image à afficher parmi les miniatures de YouTube
    * @private
    */
   private getImage(thumbnails: Record<string, { url: string }> = {}): string[] {
     const image = thumbnails.medium ?? thumbnails.default
     return image ? [image.url] : []
-  }
-
-  /**
-   * Récupère toutes les pages d'une liste de l'API YouTube
-   * @private
-   * @param {number} userId - ID de l'utilisateur
-   * @param {string} resource - Ressource à lister (ex: 'playlists')
-   * @param {Record<string, string>} params - Paramètres de la requête
-   * @returns {Promise<T[]>} Éléments de toutes les pages
-   * @throws {ReconnectRequiredError} Si le compte n'est pas ou plus connecté
-   * @throws {Error} Si l'API YouTube renvoie une erreur
-   */
-  private async fetchAllPages<T>(
-    userId: number,
-    resource: string,
-    params: Record<string, string>
-  ): Promise<T[]> {
-    const accessToken = await this.getValidToken(userId)
-    const results: T[] = []
-    let pageToken: string | undefined
-
-    do {
-      const page = await this.fetchPage<T>(accessToken, resource, {
-        ...params,
-        maxResults: '50',
-        ...(pageToken && { pageToken }),
-      })
-      results.push(...(page.items ?? []))
-      pageToken = page.nextPageToken
-    } while (pageToken)
-
-    return results
-  }
-
-  /**
-   * Récupère une page d'une liste de l'API YouTube
-   * @private
-   * @param {string} accessToken - Token d'accès valide
-   * @param {string} resource - Ressource à lister (ex: 'playlists')
-   * @param {Record<string, string>} params - Paramètres de la requête
-   * @returns {Promise<YoutubePage<T>>} Page de résultats
-   * @throws {Error} Si l'API YouTube renvoie une erreur
-   */
-  private async fetchPage<T>(
-    accessToken: string,
-    resource: string,
-    params: Record<string, string>
-  ): Promise<YoutubePage<T>> {
-    const query = new URLSearchParams(params)
-    const apiResponse = await fetch(`${this.baseApiUrl}/${resource}?${query}`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    })
-
-    if (!apiResponse.ok) {
-      const errorBody = await apiResponse.text()
-      // Un compte Google sans chaîne YouTube n'a aucune playlist
-      if (apiResponse.status === 404 && errorBody.includes('channelNotFound')) return {}
-      throw new Error(`YouTube API Error (${apiResponse.status}): ${errorBody}`)
-    }
-
-    return (await apiResponse.json()) as YoutubePage<T>
-  }
-
-  /**
-   * Obtient un token d'accès valide pour l'API YouTube
-   * Rafraîchit le token s'il expire dans moins de 60 secondes
-   * @private
-   * @param {number} userId - ID de l'utilisateur
-   * @returns {Promise<string>} Token d'accès valide
-   * @throws {ReconnectRequiredError} Si le compte n'est pas ou plus connecté
-   */
-  private async getValidToken(userId: number): Promise<string> {
-    const account = await this.findAccount(userId)
-    if (!account) throw new ReconnectRequiredError('Aucun compte YouTube connecté')
-
-    const isValid = account.expiresAt && account.expiresAt > DateTime.now().plus({ seconds: 60 })
-    if (isValid && account.accessToken) return account.accessToken
-
-    const refreshResponse = await fetch('https://oauth2.googleapis.com/token', {
-      method: 'POST',
-      body: new URLSearchParams({
-        grant_type: 'refresh_token',
-        refresh_token: account.refreshToken!,
-        client_id: env.get('GOOGLE_CLIENT_ID', ''),
-        client_secret: env.get('GOOGLE_CLIENT_SECRET', ''),
-      }),
-    })
-
-    if (!refreshResponse.ok) {
-      const errorBody = await refreshResponse.text()
-      // Accès révoqué, ou expiré (après 7 jours quand l'app Google est en mode test)
-      if (errorBody.includes('invalid_grant')) {
-        await account.delete()
-        throw new ReconnectRequiredError('La connexion à YouTube a expiré')
-      }
-      throw new Error(`Refresh Token Error (${refreshResponse.status}): ${errorBody}`)
-    }
-
-    const data = (await refreshResponse.json()) as GoogleRefreshResponse
-    account.accessToken = data.access_token
-    account.expiresAt = DateTime.now().plus({ seconds: data.expires_in })
-    await account.save()
-
-    return data.access_token
-  }
-
-  /**
-   * Récupère le compte YouTube connecté d'un utilisateur
-   * @private
-   * @param {number} userId - ID de l'utilisateur
-   * @returns {Promise<ConnectedAccount | null>} Compte connecté, ou null
-   */
-  private findAccount(userId: number): Promise<ConnectedAccount | null> {
-    return ConnectedAccount.query().where('user_id', userId).where('provider', 'youtube').first()
   }
 
   /**
@@ -380,12 +400,12 @@ export default class YoutubeController {
   }
 
   /**
-   * Envoie une erreur 403 si le compte doit être reconnecté, sinon une erreur 502
+   * Envoie la raison du refus si l'utilisateur peut la comprendre, sinon une erreur 502
    * @private
    */
   private sendError(response: HttpContext['response'], error: unknown, message: string) {
-    if (error instanceof ReconnectRequiredError) {
-      return response.forbidden({ error: error.message, code: 'reconnect_required' })
+    if (error instanceof YoutubeError && error.code) {
+      return response.status(STATUS_BY_CODE[error.code]).json({ error: message, code: error.code })
     }
 
     console.error(`${message}:`, error)

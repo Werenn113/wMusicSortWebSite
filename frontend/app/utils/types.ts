@@ -21,6 +21,7 @@ export type User = {
  * @property isCommingSoon - Indique si l'application est en développement
  * @property isUnavailable - Indique si l'application ne fonctionne plus temporairement
  * @property analysePath - Page d'analyse des playlists de l'application
+ * @property isConnecting - Indique si la fenêtre de connexion est ouverte
  * @property onConnect - Callback optionnel pour la connexion
  * @property onDisconnect - Callback optionnel pour la déconnexion
  */
@@ -32,6 +33,7 @@ export type MusicApp = {
     isCommingSoon: boolean;
     isUnavailable?: boolean;
     analysePath?: string;
+    isConnecting?: boolean;
     onConnect?: () => void;
     onDisconnect?: () => void;
 }
@@ -91,6 +93,47 @@ export type Track = {
     categories: Category[]
 }
 
+
+/**
+ * Représente une playlist triée, à créer ou déjà créée dans YouTube Music.
+ * 
+ * @property name - Nom de la playlist
+ * @property tracks - Titres à y ranger, dans l'ordre
+ * @property id - Id donné par YouTube une fois la playlist créée
+ * @property url - Adresse de la playlist dans YouTube Music
+ * @property addedIds - Ids des titres déjà rangés
+ * @property refusedIds - Ids des titres que YouTube a refusés
+ */
+export type SortedPlaylist = {
+    name: string
+    tracks: { id: string; name: string }[]
+    id?: string
+    url?: string
+    addedIds: string[]
+    refusedIds: string[]
+}
+
+/**
+ * Représente la création des playlists d'un tri.
+ * 
+ * @property playlistName - Nom de la playlist triée
+ * @property playlists - Une playlist par catégorie
+ */
+export type PlaylistCreation = {
+    playlistName: string
+    playlists: SortedPlaylist[]
+}
+
+/**
+ * Limite quotidienne d'ajouts dans YouTube, commune à tous les utilisateurs.
+ * 
+ * @property remaining - Ajouts encore possibles aujourd'hui (une playlist ou un titre)
+ * @property resetAt - Date ISO de la remise à zéro
+ */
+export type YoutubeQuota = {
+    remaining: number
+    resetAt: string
+}
 
 /**
  * Représente une piste musicale classifiée par Gemini.

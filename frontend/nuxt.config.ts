@@ -1,4 +1,8 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+
+/** Adresse du backend vue par le serveur Nuxt, fixée au moment du build */
+const backendUrl = process.env.BACKEND_URL || 'http://127.0.0.1:3333'
+
 export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
@@ -20,11 +24,19 @@ export default defineNuxtConfig({
       htmlAttrs: { lang: 'fr' },
       titleTemplate: '%s · wMusicSort',
       meta: [
-        { name: 'description', content: 'Crée tes catégories, choisis une playlist, et l\'IA range chaque titre dans la bonne pile.' }
+        { name: 'description', content: 'Crée tes catégories, choisis une playlist, et l\'IA range chaque titre dans la bonne catégorie.' }
       ],
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }
       ]
+    }
+  },
+
+  // Affichés dans la page de confidentialité, et fixés au moment du build
+  runtimeConfig: {
+    public: {
+      contactEmail: process.env.CONTACT_EMAIL || '',
+      hostingProvider: process.env.HOSTING_PROVIDER || ''
     }
   },
 
@@ -46,9 +58,10 @@ export default defineNuxtConfig({
 
   routeRules: {
     '/': { prerender: true },
-    '/api/**': {  // remplace /api par ça :
+    // En ligne, Caddy envoie déjà /api au backend : ce relais sert au rendu côté serveur
+    '/api/**': {
       proxy: {
-        to: 'http://127.0.0.1:3333/**',
+        to: `${backendUrl}/**`,
         cookieDomainRewrite: '',
         cookiePathRewrite: '/'
       }
@@ -58,7 +71,7 @@ export default defineNuxtConfig({
   nitro: {
     devProxy: {
       '/api': {
-        target: 'http://127.0.0.1:3333',
+        target: backendUrl,
         changeOrigin: false,
         cookieDomainRewrite: '',
         prependPath: false

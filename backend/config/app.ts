@@ -1,5 +1,6 @@
 import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/core/http'
+import proxyAddr from 'proxy-addr'
 
 /**
  * La clé secrète (APP_KEY) est désormais configurée dans config/encryption.ts (AdonisJS 7)
@@ -19,6 +20,12 @@ export const http = defineConfig({
    * from anywhere inside your application.
    */
   useAsyncLocalStorage: false,
+
+  /**
+   * En ligne, les requêtes passent par Caddy, sur le réseau privé de Docker.
+   * Seule l'adresse IP transmise par une machine de ce réseau est acceptée.
+   */
+  trustProxy: proxyAddr.compile(['loopback', 'uniquelocal']),
 
   /**
    * Manage cookies configuration. The settings for the session id cookie are

@@ -1,85 +1,103 @@
 <!--
-  Démonstration jouable de la page d'accueil.
+  Exemple de playlist triée, sur la page d'accueil.
   
-  Le visiteur range quelques morceaux d'exemple en touchant une catégorie.
-  Les morceaux sont inventés et rien n'est envoyé au backend.
+  Le visiteur change de catégories et voit les mêmes titres rangés autrement.
+  Les titres et les scores sont inventés, et rien n'est envoyé au backend.
 -->
 <script setup lang="ts">
-const samples = [
-  { title: "Tram de minuit", artist: "Les Renards", seed: "tram-7", tone: "bg-berry-600 text-white" },
-  { title: "Volcan de sucre", artist: "Lola Mint", seed: "volcano-1", tone: "bg-pile-teal text-ink" },
-  { title: "Couloir bleu", artist: "Ascenseur 12", seed: "corridor-3", tone: "bg-pile-lilac text-ink" },
-  { title: "Coup de lune", artist: "DJ Parasol", seed: "moon-12", tone: "bg-pile-orange text-ink" },
-  { title: "Sept dents", artist: "Grande Molaire", seed: "teeth-5", tone: "bg-pile-sky text-ink" },
+const tracks = [
+  { title: "Tram de minuit", artist: "Les Renards", seed: "tram-7" },
+  { title: "Volcan de sucre", artist: "Lola Mint", seed: "volcano-1" },
+  { title: "Couloir bleu", artist: "Ascenseur 12", seed: "corridor-3" },
+  { title: "Coup de lune", artist: "DJ Parasol", seed: "moon-12" },
+  { title: "Sept dents", artist: "Grande Molaire", seed: "teeth-5" },
 ];
 
-const piles = [
-  { name: "Rock", color: "bg-pile-red" },
-  { name: "Pop", color: "bg-pile-pink" },
-  { name: "Jazz", color: "bg-pile-sky" },
-  { name: "Électro", color: "bg-pile-lime" },
+/** Pour chaque jeu de catégories, celle de chaque titre, dans le même ordre */
+const examples = [
+  {
+    label: "Par genre",
+    results: [
+      { name: "Rock", confidence: 91, color: "bg-pile-red" },
+      { name: "Pop", confidence: 88, color: "bg-pile-pink" },
+      { name: "Jazz", confidence: 94, color: "bg-pile-sky" },
+      { name: "Électro", confidence: 86, color: "bg-pile-lime" },
+      { name: "Rock", confidence: 72, color: "bg-pile-red" },
+    ],
+  },
+  {
+    label: "Par moment",
+    results: [
+      { name: "Route", confidence: 84, color: "bg-pile-yellow" },
+      { name: "Soirée", confidence: 79, color: "bg-pile-lilac" },
+      { name: "Dimanche", confidence: 90, color: "bg-pile-mint" },
+      { name: "Soirée", confidence: 93, color: "bg-pile-lilac" },
+      { name: "Sport", confidence: 81, color: "bg-pile-orange" },
+    ],
+  },
 ];
 
-const index = ref(0);
-const counts = ref(piles.map(() => 0));
-const turn = ref(1);
-
-const current = computed(() => samples[index.value % samples.length]!);
-const next = computed(() => samples[(index.value + 1) % samples.length]!);
-
-const sort = (pileIndex: number) => {
-  // La carte part du côté de la catégorie touchée
-  turn.value = pileIndex % 2 === 0 ? -1 : 1;
-  counts.value[pileIndex]!++;
-  index.value++;
-};
+const selected = ref(0);
+const results = computed(() => examples[selected.value]!.results);
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-72 sm:max-w-80">
-    <div
-      class="relative"
-      :style="{ '--deal-to': `${turn * 70}%`, '--deal-turn': `${turn * 16}deg` }"
-    >
-      <!-- Le reste du paquet -->
-      <div
-        :class="[
-          'absolute inset-0 rotate-8 rounded-3xl border-3 border-ink',
-          next.tone,
-        ]"
-      ></div>
-      <div
-        class="absolute inset-0 -rotate-5 rounded-3xl border-3 border-ink bg-pile-yellow"
-      ></div>
-      <Transition name="deal" mode="out-in">
-        <DeckMusicCard
-          :key="index"
-          :title="current.title"
-          :artist="current.artist"
-          :seed="current.seed"
-          :tone="current.tone"
-          class="relative"
-        />
-      </Transition>
-    </div>
+  <div class="mx-auto w-full max-w-lg">
+    <div class="panel overflow-hidden text-content">
+      <div class="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5">
+        <p class="font-display text-2xl">Ma playlist</p>
+        <div
+          role="group"
+          aria-label="Catégories de l’exemple"
+          class="flex rounded-full border-2 border-ink p-0.5"
+        >
+          <button
+            v-for="(example, position) in examples"
+            :key="example.label"
+            type="button"
+            :aria-pressed="selected === position"
+            :class="[
+              'min-h-10 cursor-pointer rounded-full px-3 text-sm font-bold sm:px-4',
+              selected === position ? 'bg-content text-page' : 'hover:bg-raised',
+            ]"
+            @click="selected = position"
+          >
+            {{ example.label }}
+          </button>
+        </div>
+      </div>
 
-    <div class="mt-8 grid grid-cols-2 gap-2">
-      <button
-        v-for="(pile, pileIndex) in piles"
-        :key="pile.name"
-        type="button"
-        :class="[
-          'flex min-h-12 cursor-pointer items-center justify-between gap-2 rounded-xl border-2 border-ink px-4 font-bold text-ink transition hover:-translate-y-0.5 active:scale-96',
-          pile.color,
-        ]"
-        @click="sort(pileIndex)"
-      >
-        {{ pile.name }}
-        <span class="tabular-nums">{{ counts[pileIndex] }}</span>
-      </button>
+      <ul class="divide-y divide-raised border-t-2 border-ink">
+        <li
+          v-for="(track, position) in tracks"
+          :key="track.seed"
+          class="flex items-center gap-3 px-4 py-2.5 sm:px-5"
+        >
+          <BrandFace
+            :seed="track.seed"
+            class="size-12 shrink-0 rounded-lg border-2 border-ink"
+          />
+          <div class="min-w-0 flex-1">
+            <p class="truncate font-bold">{{ track.title }}</p>
+            <p class="truncate text-sm text-muted">{{ track.artist }}</p>
+          </div>
+          <span class="text-sm text-muted tabular-nums max-sm:hidden">
+            {{ results[position]!.confidence }}&nbsp;%
+          </span>
+          <span
+            :class="[
+              'w-24 shrink-0 truncate rounded-xl border-2 border-ink px-2 py-1.5 text-center font-bold text-ink transition-colors duration-300',
+              results[position]!.color,
+            ]"
+          >
+            {{ results[position]!.name }}
+          </span>
+        </li>
+      </ul>
     </div>
     <p class="mt-3 text-center text-sm">
-      Essaie : choisis une pile pour ce titre inventé.
+      Exemple avec des titres inventés.
+      <span class="max-sm:hidden">Le pourcentage est la certitude de l’IA.</span>
     </p>
   </div>
 </template>
